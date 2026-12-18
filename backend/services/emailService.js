@@ -29,15 +29,15 @@ export async function sendOtpEmail({ to, otp, purpose = "reset" }) {
   const transporter = createGmailTransporter();
   const isRegister = purpose === "register";
   const subject = isRegister
-    ? "CTET Portal — Email Verification OTP"
-    : "CTET Portal — Password Reset OTP";
+    ? "Education Hub — Email Verification OTP"
+    : "Education Hub — Password Reset OTP";
 
   const heading = isRegister
     ? "Verify Your Student Account"
     : "Reset Your Password";
   const description = isRegister
-    ? "Use the 6-digit OTP below to complete your CTET Online Mock Test Portal registration."
-    : "Use the 6-digit OTP below to reset your CTET Online Mock Test Portal password.";
+    ? "Use the 6-digit OTP below to complete your Education Hub (MATHEMATICS SEMESTER FOR HS) registration."
+    : "Use the 6-digit OTP below to reset your Education Hub (MATHEMATICS SEMESTER FOR HS) password.";
 
   const html = `
     <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 520px; margin: 0 auto; background: #f0f2f5; padding: 24px;">
@@ -53,7 +53,7 @@ export async function sendOtpEmail({ to, otp, purpose = "reset" }) {
   `;
 
   await transporter.sendMail({
-    from: `"CTET Mock Test Portal" <${process.env.GMAIL_USER.trim()}>`,
+    from: `"Education Hub" <${process.env.GMAIL_USER.trim()}>`,
     to,
     subject,
     text: `${heading}: Your OTP is ${otp}. Do not share this code with anyone.`,
