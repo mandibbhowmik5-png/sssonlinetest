@@ -136,6 +136,34 @@ export async function toggleStudentStatus(req, res, next) {
 }
 
 /**
+ * DELETE /api/admin/students/:id
+ * Permanently delete a student account and their associated examination results.
+ */
+export async function deleteStudent(req, res, next) {
+  try {
+    const student = await User.findOne({ _id: req.params.id, role: "student" });
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: "Student account not found."
+      });
+    }
+
+    await Promise.all([
+      Result.deleteMany({ userId: student._id }),
+      User.deleteOne({ _id: student._id })
+    ]);
+
+    return res.json({
+      success: true,
+      message: `Student account (${student.email}) and results permanently deleted.`
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
  * GET /api/admin/admins
  * List all administrator accounts.
  */

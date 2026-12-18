@@ -60,13 +60,18 @@ export default function StudentResultsManager() {
     }
   };
 
-  const handleConfirmAdminAction = async () => {
+  const handleConfirmAccountAction = async () => {
     if (!confirmAction) return;
     setActionLoading(true);
     setError("");
     try {
       let res;
-      if (confirmAction.type === "demote") {
+      if (confirmAction.type === "delete_student") {
+        await api.delete(`/admin/students/${confirmAction.student.id}`);
+        setConfirmAction(null);
+        loadData();
+        return;
+      } else if (confirmAction.type === "demote") {
         res = await api.patch(`/admin/admins/${confirmAction.admin.id}/demote`);
       } else {
         res = await api.delete(`/admin/admins/${confirmAction.admin.id}`);
@@ -80,7 +85,7 @@ export default function StudentResultsManager() {
       loadData();
     } catch (err) {
       setError(
-        err.response?.data?.message || "Unable to update administrator account."
+        err.response?.data?.message || "Unable to update account."
       );
       setConfirmAction(null);
     } finally {
@@ -235,13 +240,13 @@ export default function StudentResultsManager() {
                         {st.isActive ? "Active" : "Suspended"}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-right">
+                    <td className="py-3 px-4 text-right space-x-2">
                       <button
                         type="button"
                         onClick={() => handleToggleStatus(st)}
                         className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
                           st.isActive
-                            ? "bg-red-50 border-red-200 text-[#dc2626] hover:bg-red-100"
+                            ? "bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100"
                             : "bg-green-50 border-green-200 text-[#15803d] hover:bg-green-100"
                         }`}
                       >
@@ -256,6 +261,17 @@ export default function StudentResultsManager() {
                             <span>Activate</span>
                           </>
                         )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setConfirmAction({ type: "delete_student", student: st })
+                        }
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-bold border border-red-200 bg-red-50 text-[#dc2626] hover:bg-red-100 transition"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Delete</span>
                       </button>
                     </td>
                   </tr>
@@ -334,23 +350,29 @@ export default function StudentResultsManager() {
       <ConfirmDialog
         open={Boolean(confirmAction)}
         title={
-          confirmAction?.type === "demote"
+          confirmAction?.type === "delete_student"
+            ? "Delete Student Account?"
+            : confirmAction?.type === "demote"
             ? "Remove Administrator Role?"
             : "Delete Administrator Account?"
         }
         description={
-          confirmAction?.type === "demote"
+          confirmAction?.type === "delete_student"
+            ? `${confirmAction.student.name} (${confirmAction.student.email}) and all of their examination results will be permanently deleted.`
+            : confirmAction?.type === "demote"
             ? `${confirmAction.admin.name} (${confirmAction.admin.email}) will lose admin privileges and become a regular student account.`
             : `${confirmAction?.admin?.name} (${confirmAction?.admin?.email}) will be permanently deleted from MongoDB.`
         }
         confirmLabel={
-          confirmAction?.type === "demote"
+          confirmAction?.type === "delete_student"
+            ? "Delete Student"
+            : confirmAction?.type === "demote"
             ? "Remove Admin Role"
             : "Delete Account"
         }
         confirmVariant="danger"
         loading={actionLoading}
-        onConfirm={handleConfirmAdminAction}
+        onConfirm={handleConfirmAccountAction}
         onCancel={() => setConfirmAction(null)}
       />
     </div>
