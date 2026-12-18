@@ -15,4 +15,6 @@ uploads/*
 *.log
 *.traineddata
 *.traineddata.gz
+yarn.lock
+**/yarn.lock
 .DS_Store
