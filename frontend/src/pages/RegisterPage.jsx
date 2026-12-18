@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
-import { BookOpenCheck, Lock, Mail, Phone, User } from "lucide-react";
+import { BookOpenCheck, KeyRound, Lock, Mail, Phone, Send, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
 
 export default function RegisterPage() {
   const { register, isAuthenticated, user } = useAuth();
@@ -13,10 +14,34 @@ export default function RegisterPage() {
     phone: "",
     preferredLanguage: "English",
     password: "",
-    confirmPassword: ""
+    confirmPassword: "",
+    otp: ""
   });
+  const [emailOtpEnabled, setEmailOtpEnabled] = useState(false);
+  const [otpSending, setOtpSending] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpMessage, setOtpMessage] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    api
+      .get("/auth/otp-status")
+      .then((res) => {
+        if (res.data?.emailOtpEnabled) {
+          setEmailOtpEnabled(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = setInterval(() => {
+      setOtpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [otpCooldown]);
 
   if (isAuthenticated && user) {
     return (
@@ -31,12 +56,42 @@ export default function RegisterPage() {
     setForm((prev) => ({ ...prev, [field]: value }));
   };
 
+  const handleSendOtp = async () => {
+    setError("");
+    setOtpMessage("");
+    if (!form.email.trim()) {
+      setError("Please enter your Gmail / email address first.");
+      return;
+    }
+
+    setOtpSending(true);
+    try {
+      const res = await api.post("/auth/send-register-otp", {
+        email: form.email.trim()
+      });
+      setOtpMessage(res.data.message);
+      setOtpCooldown(60);
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
+          "Could not send OTP. Check your email address and try again."
+      );
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
 
     if (!form.name.trim() || !form.email.trim() || !form.password) {
       setError("Full name, email address, and password are required.");
+      return;
+    }
+
+    if (emailOtpEnabled && !form.otp.trim()) {
+      setError("Please click 'Send OTP' and enter the 6-digit code sent to your email.");
       return;
     }
 
@@ -62,7 +117,8 @@ export default function RegisterPage() {
         email: form.email.trim(),
         phone: form.phone.trim(),
         preferredLanguage: form.preferredLanguage,
-        password: form.password
+        password: form.password,
+        otp: form.otp.trim()
       });
       navigate("/dashboard", { replace: true });
     } catch (err) {
@@ -200,6 +256,50 @@ export default function RegisterPage() {
               </div>
             </div>
           </div>
+
+          {emailOtpEnabled && (
+            <div className="p-3.5 rounded-lg bg-[#eff6ff] border border-[#bfdbfe] space-y-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-[#1e3a8a]">
+                  Email Verification (Gmail OTP)
+                </label>
+                <button
+                  type="button"
+                  disabled={otpSending || otpCooldown > 0}
+                  onClick={handleSendOtp}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white text-xs font-bold disabled:opacity-50 transition"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>
+                    {otpSending
+                      ? "Sending..."
+                      : otpCooldown > 0
+                      ? `Resend in ${otpCooldown}s`
+                      : "Send OTP"}
+                  </span>
+                </button>
+              </div>
+              <div className="relative">
+                <KeyRound className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={6}
+                  value={form.otp}
+                  onChange={(e) =>
+                    handleChange("otp", e.target.value.replace(/\D/g, "").slice(0, 6))
+                  }
+                  placeholder="Enter 6-digit OTP from Gmail..."
+                  className="w-full pl-10 pr-3.5 py-2 border-2 border-[#cbd5e1] rounded-lg bg-white text-sm focus:outline-none focus:border-[#3b82f6]"
+                />
+              </div>
+              {otpMessage && (
+                <p className="text-xs font-semibold text-[#15803d]">
+                  {otpMessage}
+                </p>
+              )}
+            </div>
+          )}
 
           {error && (
             <div
