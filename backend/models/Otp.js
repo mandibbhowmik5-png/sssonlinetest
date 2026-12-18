@@ -17,6 +17,12 @@ const otpSchema = new mongoose.Schema(
       type: String,
       required: true
     },
+    pendingUser: {
+      name: String,
+      phone: String,
+      passwordHash: String,
+      preferredLanguage: String
+    },
     expiresAt: {
       type: Date,
       required: true

@@ -3,7 +3,11 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
 import Otp from "../models/Otp.js";
-import { isGmailConfigured, sendOtpEmail } from "../services/emailService.js";
+import {
+  isGmailConfigured,
+  sendOtpEmail,
+  validateRealEmailAddress
+} from "../services/emailService.js";
 
 function signToken(user) {
   return jwt.sign(
@@ -36,15 +40,24 @@ export function getOtpStatus(_req, res) {
   });
 }
 
-async function issueAndSendRegisterOtp(email) {
+async function issueAndSendRegisterOtp(email, pendingUser = null) {
   const otp = String(crypto.randomInt(100000, 999999));
   const codeHash = crypto.createHash("sha256").update(otp).digest("hex");
+
+  let preservedPendingUser = pendingUser;
+  if (!preservedPendingUser) {
+    const existingOtp = await Otp.findOne({ email, purpose: "register" }).lean();
+    if (existingOtp?.pendingUser?.passwordHash) {
+      preservedPendingUser = existingOtp.pendingUser;
+    }
+  }
 
   await Otp.deleteMany({ email, purpose: "register" });
   await Otp.create({
     email,
     purpose: "register",
     codeHash,
+    ...(preservedPendingUser ? { pendingUser: preservedPendingUser } : {}),
     expiresAt: new Date(Date.now() + 10 * 60 * 1000)
   });
 
@@ -61,15 +74,16 @@ async function issueAndSendRegisterOtp(email) {
 
 /**
  * POST /api/auth/send-register-otp
- * Resends a 6-digit email verification OTP for a pending registration.
+ * Validates real email domain and sends a 6-digit verification OTP to Gmail.
  */
 export async function sendRegisterOtp(req, res, next) {
   try {
     const { email } = req.body;
-    if (!email || !/^\S+@\S+\.\S+$/.test(String(email).trim())) {
+    const emailCheck = await validateRealEmailAddress(email);
+    if (!emailCheck.valid) {
       return res.status(400).json({
         success: false,
-        message: "Please enter a valid email address."
+        message: emailCheck.message
       });
     }
 
@@ -106,7 +120,7 @@ export async function sendRegisterOtp(req, res, next) {
 
 /**
  * POST /api/auth/register
- * Step 1: Creates student account and sends 6-digit verification OTP to email.
+ * Validates real email + OTP. Never saves a fake/unverified account into User collection before OTP verification.
  */
 export async function register(req, res, next) {
   try {
@@ -116,6 +130,14 @@ export async function register(req, res, next) {
       return res.status(400).json({
         success: false,
         message: "Name, email, and password are required."
+      });
+    }
+
+    const emailCheck = await validateRealEmailAddress(email);
+    if (!emailCheck.valid) {
+      return res.status(400).json({
+        success: false,
+        message: emailCheck.message
       });
     }
 
@@ -197,38 +219,35 @@ export async function register(req, res, next) {
     const shouldRequireOtp =
       isGmailConfigured() || process.env.NODE_ENV !== "production";
 
-    let user;
-    if (existing && existing.emailVerified === false) {
-      existing.name = String(name).trim();
-      existing.phone = phone ? String(phone).trim() : "";
-      existing.passwordHash = passwordHash;
-      existing.preferredLanguage = safeLang;
-      existing.emailVerified = !shouldRequireOtp;
-      user = await existing.save();
-    } else {
-      user = await User.create({
+    if (shouldRequireOtp) {
+      // Hold pending registration inside TTL Otp record until real Gmail OTP is verified
+      const pendingUser = {
         name: String(name).trim(),
-        email: normalizedEmail,
         phone: phone ? String(phone).trim() : "",
         passwordHash,
-        role: "student",
-        preferredLanguage: safeLang,
-        emailVerified: !shouldRequireOtp
-      });
-    }
-
-    if (shouldRequireOtp) {
-      const delivery = await issueAndSendRegisterOtp(normalizedEmail);
+        preferredLanguage: safeLang
+      };
+      const delivery = await issueAndSendRegisterOtp(normalizedEmail, pendingUser);
       return res.status(201).json({
         success: true,
         requiresVerification: true,
         email: normalizedEmail,
         message: delivery.sentViaEmail
-          ? `Account created! Enter the 6-digit OTP sent to ${normalizedEmail}.`
-          : "Account created! Enter the 6-digit verification OTP below.",
+          ? `Verification OTP sent to ${normalizedEmail}. Enter the 6-digit code to activate your account.`
+          : "Enter the 6-digit verification OTP below to complete account creation.",
         demoOtp: delivery.demoOtp
       });
     }
+
+    const user = await User.create({
+      name: String(name).trim(),
+      email: normalizedEmail,
+      phone: phone ? String(phone).trim() : "",
+      passwordHash,
+      role: "student",
+      preferredLanguage: safeLang,
+      emailVerified: true
+    });
 
     const token = signToken(user);
     return res.status(201).json({
@@ -245,7 +264,7 @@ export async function register(req, res, next) {
 
 /**
  * POST /api/auth/verify-register-otp
- * Step 2: Verifies 6-digit OTP after account creation and logs the student in.
+ * Verifies 6-digit OTP and creates/activates the verified student account.
  */
 export async function verifyRegisterOtp(req, res, next) {
   try {
@@ -258,14 +277,6 @@ export async function verifyRegisterOtp(req, res, next) {
     }
 
     const normalizedEmail = String(email).trim().toLowerCase();
-    const user = await User.findOne({ email: normalizedEmail });
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: "Account not found. Please register again."
-      });
-    }
-
     const codeHash = crypto
       .createHash("sha256")
       .update(String(otp).trim())
@@ -285,8 +296,28 @@ export async function verifyRegisterOtp(req, res, next) {
       });
     }
 
-    user.emailVerified = true;
-    await user.save();
+    let user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      if (!otpRecord.pendingUser?.passwordHash) {
+        return res.status(404).json({
+          success: false,
+          message: "Registration session expired. Please submit the form again."
+        });
+      }
+      user = await User.create({
+        name: otpRecord.pendingUser.name,
+        email: normalizedEmail,
+        phone: otpRecord.pendingUser.phone || "",
+        passwordHash: otpRecord.pendingUser.passwordHash,
+        role: "student",
+        preferredLanguage: otpRecord.pendingUser.preferredLanguage || "English",
+        emailVerified: true
+      });
+    } else {
+      user.emailVerified = true;
+      await user.save();
+    }
+
     await Otp.deleteMany({ email: normalizedEmail, purpose: "register" });
 
     const token = signToken(user);
