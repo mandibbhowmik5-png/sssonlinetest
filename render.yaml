@@ -15,7 +15,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: CLIENT_URL
-        sync: false
+        value: https://sssonlinetest-czt5.vercel.app
       - key: ADMIN_NAME
         value: CTET Portal Administrator
       - key: ADMIN_EMAIL
