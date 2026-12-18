@@ -19,18 +19,27 @@ export async function connectDB() {
     return;
   }
 
-  const mongoUri = process.env.MONGO_URI;
+  const mongoUri = process.env.MONGO_URI?.trim();
   if (!mongoUri || mongoUri.includes("<username>")) {
     throw new Error(
-      "MONGO_URI is not configured. Set a valid MongoDB Atlas connection string in backend/.env or set USE_IN_MEMORY_DB=true for local development."
+      "MONGO_URI is not configured. Set a valid MongoDB Atlas connection string in backend/.env or Render Environment Variables."
     );
   }
 
-  await mongoose.connect(mongoUri, {
+  // Ensure MongoDB Atlas URIs without a database path default to ctet_mock_test
+  const connectOptions = {
     serverSelectionTimeoutMS: 15000
-  });
+  };
+  if (mongoUri.startsWith("mongodb+srv://")) {
+    const afterHost = mongoUri.replace("mongodb+srv://", "").split("/")[1];
+    if (!afterHost || afterHost.startsWith("?")) {
+      connectOptions.dbName = process.env.MONGO_DB_NAME || "ctet_mock_test";
+    }
+  }
+
+  await mongoose.connect(mongoUri, connectOptions);
   console.log(
-    `Connected to MongoDB: ${mongoose.connection.host}:${mongoose.connection.port}/${mongoose.connection.name}`
+    `Connected to MongoDB: ${mongoose.connection.host}/${mongoose.connection.name}`
   );
 }
 
