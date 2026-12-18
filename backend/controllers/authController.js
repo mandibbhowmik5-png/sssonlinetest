@@ -110,7 +110,7 @@ export async function sendRegisterOtp(req, res, next) {
  */
 export async function register(req, res, next) {
   try {
-    const { name, email, password, phone, preferredLanguage } = req.body;
+    const { name, email, password, phone, preferredLanguage, otp } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -140,6 +140,59 @@ export async function register(req, res, next) {
     const safeLang = allowedLanguages.includes(preferredLanguage)
       ? preferredLanguage
       : "English";
+
+    // If the student already clicked "Send OTP" and supplied the 6-digit OTP inline, verify it now
+    if (otp && String(otp).trim()) {
+      const codeHash = crypto
+        .createHash("sha256")
+        .update(String(otp).trim())
+        .digest("hex");
+
+      const otpRecord = await Otp.findOne({
+        email: normalizedEmail,
+        purpose: "register",
+        codeHash,
+        expiresAt: { $gt: new Date() }
+      });
+
+      if (!otpRecord) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid or expired OTP. Please check the code or click Send OTP again."
+        });
+      }
+
+      await Otp.deleteMany({ email: normalizedEmail, purpose: "register" });
+
+      let verifiedUser;
+      if (existing && existing.emailVerified === false) {
+        existing.name = String(name).trim();
+        existing.phone = phone ? String(phone).trim() : "";
+        existing.passwordHash = passwordHash;
+        existing.preferredLanguage = safeLang;
+        existing.emailVerified = true;
+        verifiedUser = await existing.save();
+      } else {
+        verifiedUser = await User.create({
+          name: String(name).trim(),
+          email: normalizedEmail,
+          phone: phone ? String(phone).trim() : "",
+          passwordHash,
+          role: "student",
+          preferredLanguage: safeLang,
+          emailVerified: true
+        });
+      }
+
+      const token = signToken(verifiedUser);
+      return res.status(201).json({
+        success: true,
+        requiresVerification: false,
+        message: "Email verified and account created successfully!",
+        token,
+        user: serializeUser(verifiedUser)
+      });
+    }
 
     const shouldRequireOtp =
       isGmailConfigured() || process.env.NODE_ENV !== "production";
