@@ -20,10 +20,7 @@ app.set("trust proxy", 1);
 // Security & CORS middleware
 app.use(helmet());
 
-const defaultOrigins = [
-  "http://localhost:5173",
-  "https://sssonlinetest-czt5.vercel.app"
-];
+const defaultOrigins = ["http://localhost:5173"];
 
 const configuredOrigins = (process.env.CLIENT_URL || "")
   .split(",")

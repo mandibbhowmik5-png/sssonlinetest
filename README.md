@@ -1,8 +1,6 @@
-# CTET Online Mock Test Platform (MERN Stack)
+# Education Hub — MATHEMATICS SEMESTER FOR HS (MERN Stack)
 
-Live Frontend: https://sssonlinetest-czt5.vercel.app/
-
-A complete, responsive **CTET Online Mock Test Platform** built with MongoDB, Express.js, React (Vite + Tailwind CSS), Node.js, PDF.js, and Tesseract.js at **₹0 API cost**.
+A complete, responsive **Education Hub — MATHEMATICS SEMESTER FOR HS** Online Mock Test Platform built with MongoDB, Express.js, React (Vite + Tailwind CSS), Node.js, PDF.js, and Tesseract.js at **₹0 API cost**.
 
 ## Features
 
