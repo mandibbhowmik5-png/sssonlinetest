@@ -218,7 +218,6 @@ export default function RegisterPage() {
               className="w-full px-3.5 py-2.5 border-2 border-[#cbd5e1] rounded-lg bg-white focus:outline-none focus:border-[#3b82f6]"
             >
               <option value="English">English</option>
-              <option value="Hindi">हिन्दी (Hindi)</option>
               <option value="Bengali">বাংলা (Bengali)</option>
             </select>
           </div>

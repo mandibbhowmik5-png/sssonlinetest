@@ -21,7 +21,6 @@ const SUBJECTS = [
   "Mathematics",
   "Environmental Studies",
   "English Pedagogy",
-  "Hindi Pedagogy",
   "Bengali Pedagogy",
   "Science",
   "Social Studies"
@@ -219,7 +218,6 @@ export default function QuestionManager({ refreshTrigger }) {
         >
           <option value="All">All Languages</option>
           <option value="English">English</option>
-          <option value="Hindi">Hindi</option>
           <option value="Bengali">Bengali</option>
         </select>
 
@@ -509,7 +507,6 @@ export default function QuestionManager({ refreshTrigger }) {
                     className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm"
                   >
                     <option value="English">English</option>
-                    <option value="Hindi">Hindi</option>
                     <option value="Bengali">Bengali</option>
                   </select>
                 </div>

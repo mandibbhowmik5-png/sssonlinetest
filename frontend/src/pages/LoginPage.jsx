@@ -90,7 +90,6 @@ export default function LoginPage() {
         <div className="flex items-center justify-center gap-2 mb-5">
           {[
             { code: "English", label: "English" },
-            { code: "Hindi", label: "हिन्दी" },
             { code: "Bengali", label: "বাংলা" }
           ].map((lang) => (
             <button

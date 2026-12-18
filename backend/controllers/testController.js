@@ -85,6 +85,7 @@ export async function getTests(req, res, next) {
     const filter = {};
     if (req.user.role !== "admin") {
       filter.published = true;
+      filter.language = { $ne: "Hindi" };
     } else if (req.query.published === "true") {
       filter.published = true;
     } else if (req.query.published === "false") {

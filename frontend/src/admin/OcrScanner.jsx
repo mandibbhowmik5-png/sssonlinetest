@@ -23,7 +23,6 @@ const SUBJECTS = [
   "Mathematics",
   "Environmental Studies",
   "English Pedagogy",
-  "Hindi Pedagogy",
   "Bengali Pedagogy",
   "Science",
   "Social Studies"
@@ -362,10 +361,9 @@ export default function OcrScanner({ onQuestionsSaved, onTestCreated }) {
               className="w-full px-3 py-2.5 border-2 border-[#cbd5e1] rounded-lg bg-white text-sm font-semibold focus:outline-none focus:border-[#3b82f6]"
             >
               <option value="Multilingual">
-                Auto / Multilingual (English + Hindi + Bengali)
+                Auto / Multilingual (English + Bengali)
               </option>
               <option value="English">English</option>
-              <option value="Hindi">Hindi (हिन्दी)</option>
               <option value="Bengali">Bengali (বাংলা)</option>
             </select>
           </div>
@@ -654,7 +652,6 @@ export default function OcrScanner({ onQuestionsSaved, onTestCreated }) {
                       className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                     >
                       <option value="English">English</option>
-                      <option value="Hindi">Hindi</option>
                       <option value="Bengali">Bengali</option>
                     </select>
                   </div>

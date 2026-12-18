@@ -99,8 +99,9 @@ export default function StudentDashboard() {
   }, [results]);
 
   const filteredTests = useMemo(() => {
-    if (testLangFilter === "All") return tests;
-    return tests.filter(
+    const visible = tests.filter((item) => item.language !== "Hindi");
+    if (testLangFilter === "All") return visible;
+    return visible.filter(
       (item) =>
         item.language === testLangFilter || item.language === "Multilingual"
     );
@@ -143,7 +144,6 @@ export default function StudentDashboard() {
               <div className="flex items-center gap-2">
                 {[
                   { code: "English", label: "English" },
-                  { code: "Hindi", label: "हिन्दी" },
                   { code: "Bengali", label: "বাংলা" }
                 ].map((opt) => (
                   <button
@@ -249,7 +249,7 @@ export default function StudentDashboard() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
-                  {["All", "English", "Hindi", "Bengali"].map((lang) => (
+                  {["All", "English", "Bengali"].map((lang) => (
                     <button
                       key={lang}
                       type="button"

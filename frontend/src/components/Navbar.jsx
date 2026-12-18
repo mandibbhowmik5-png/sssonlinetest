@@ -70,7 +70,6 @@ export default function Navbar() {
                 className="bg-transparent text-xs sm:text-sm font-semibold text-slate-700 focus:outline-none cursor-pointer"
               >
                 <option value="English">English</option>
-                <option value="Hindi">हिन्दी (Hindi)</option>
                 <option value="Bengali">বাংলা (Bengali)</option>
               </select>
             </div>

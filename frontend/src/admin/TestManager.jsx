@@ -20,7 +20,6 @@ const SUBJECTS = [
   "Mathematics",
   "Environmental Studies",
   "English Pedagogy",
-  "Hindi Pedagogy",
   "Bengali Pedagogy",
   "Science",
   "Social Studies"
@@ -429,7 +428,6 @@ export default function TestManager({ refreshTrigger }) {
                     className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"
                   >
                     <option value="English">English</option>
-                    <option value="Hindi">Hindi</option>
                     <option value="Bengali">Bengali</option>
                     <option value="Multilingual">Multilingual</option>
                   </select>
@@ -524,7 +522,7 @@ export default function TestManager({ refreshTrigger }) {
                             questionText: e.target.value
                           }))
                         }
-                        placeholder="Type your question here (supports English, हिन्दी, বাংলা, and math symbols)..."
+                        placeholder="Type your question here (supports English, বাংলা, and math symbols)..."
                         className="w-full p-2.5 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-[#3b82f6]"
                       />
                     </div>
@@ -590,7 +588,6 @@ export default function TestManager({ refreshTrigger }) {
                           className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm bg-white"
                         >
                           <option value="English">English</option>
-                          <option value="Hindi">Hindi</option>
                           <option value="Bengali">Bengali</option>
                         </select>
                       </div>
@@ -706,7 +703,6 @@ export default function TestManager({ refreshTrigger }) {
                     >
                       <option value="All">All Languages</option>
                       <option value="English">English</option>
-                      <option value="Hindi">Hindi</option>
                       <option value="Bengali">Bengali</option>
                     </select>
                     <button

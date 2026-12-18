@@ -2,8 +2,6 @@ import crypto from "crypto";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import User from "../models/User.js";
-import Otp from "../models/Otp.js";
-import { isGmailConfigured, sendOtpEmail } from "../services/emailService.js";
 
 function signToken(user) {
   return jwt.sign(
@@ -27,75 +25,12 @@ function serializeUser(user) {
 }
 
 /**
- * GET /api/auth/otp-status
- */
-export function getOtpStatus(_req, res) {
-  return res.json({
-    success: true,
-    emailOtpEnabled: isGmailConfigured()
-  });
-}
-
-/**
- * POST /api/auth/send-register-otp
- * Sends a 6-digit email verification OTP to Gmail when Gmail SMTP is configured.
- */
-export async function sendRegisterOtp(req, res, next) {
-  try {
-    const { email } = req.body;
-    if (!email || !/^\S+@\S+\.\S+$/.test(String(email).trim())) {
-      return res.status(400).json({
-        success: false,
-        message: "Please enter a valid email address."
-      });
-    }
-
-    if (!isGmailConfigured()) {
-      return res.status(400).json({
-        success: false,
-        message:
-          "Gmail OTP is not configured on the server yet (GMAIL_USER / GMAIL_APP_PASSWORD)."
-      });
-    }
-
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const existing = await User.findOne({ email: normalizedEmail });
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        message: "An account with this email already exists."
-      });
-    }
-
-    const otp = String(crypto.randomInt(100000, 999999));
-    const codeHash = crypto.createHash("sha256").update(otp).digest("hex");
-
-    await Otp.deleteMany({ email: normalizedEmail, purpose: "register" });
-    await Otp.create({
-      email: normalizedEmail,
-      purpose: "register",
-      codeHash,
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000)
-    });
-
-    await sendOtpEmail({ to: normalizedEmail, otp, purpose: "register" });
-
-    return res.json({
-      success: true,
-      message: "6-digit verification OTP sent to your email."
-    });
-  } catch (error) {
-    next(error);
-  }
-}
-
-/**
  * POST /api/auth/register
  * Public student registration. Admin accounts cannot be created via this endpoint.
  */
 export async function register(req, res, next) {
   try {
-    const { name, email, password, phone, preferredLanguage, otp } = req.body;
+    const { name, email, password, phone, preferredLanguage } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -118,36 +53,6 @@ export async function register(req, res, next) {
         success: false,
         message: "An account with this email already exists."
       });
-    }
-
-    if (isGmailConfigured()) {
-      if (!otp || !String(otp).trim()) {
-        return res.status(400).json({
-          success: false,
-          message: "Please enter the 6-digit OTP sent to your email."
-        });
-      }
-
-      const codeHash = crypto
-        .createHash("sha256")
-        .update(String(otp).trim())
-        .digest("hex");
-
-      const otpRecord = await Otp.findOne({
-        email: normalizedEmail,
-        purpose: "register",
-        codeHash,
-        expiresAt: { $gt: new Date() }
-      });
-
-      if (!otpRecord) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid or expired email OTP."
-        });
-      }
-
-      await Otp.deleteMany({ email: normalizedEmail, purpose: "register" });
     }
 
     const passwordHash = await bcrypt.hash(String(password), 10);
@@ -392,28 +297,13 @@ export async function forgotPassword(req, res, next) {
     user.resetTokenExpires = new Date(Date.now() + 15 * 60 * 1000);
     await user.save({ validateBeforeSave: false });
 
-    if (isGmailConfigured()) {
-      await sendOtpEmail({
-        to: normalizedEmail,
-        otp: resetCode,
-        purpose: "reset"
-      });
-      return res.json({
-        success: true,
-        emailSent: true,
-        message:
-          "A 6-digit password reset OTP has been sent to your email (valid for 15 minutes)."
-      });
-    }
-
     const payload = {
       success: true,
-      emailSent: false,
       message:
         "Password reset code generated (valid for 15 minutes)."
     };
 
-    // Free ₹0 local/demo mode when Gmail SMTP is not configured
+    // Free ₹0 local/demo mode without external email service
     if (process.env.NODE_ENV !== "production") {
       payload.demoResetCode = resetCode;
     }

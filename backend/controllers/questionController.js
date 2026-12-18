@@ -244,7 +244,8 @@ export async function getPracticeQuestions(req, res, next) {
 
     const filter = {
       isVerified: true,
-      correctAnswer: { $gte: 0 }
+      correctAnswer: { $gte: 0 },
+      language: { $ne: "Hindi" }
     };
     if (language && language !== "All") filter.language = language;
     if (subject && subject !== "All") filter.subject = subject;
