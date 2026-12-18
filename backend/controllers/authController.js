@@ -1,0 +1,369 @@
+import crypto from "crypto";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import User from "../models/User.js";
+
+function signToken(user) {
+  return jwt.sign(
+    { id: user._id.toString(), role: user.role },
+    process.env.JWT_SECRET,
+    { expiresIn: process.env.JWT_EXPIRES_IN || "7d" }
+  );
+}
+
+function serializeUser(user) {
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    phone: user.phone || "",
+    role: user.role,
+    preferredLanguage: user.preferredLanguage || "English",
+    isActive: user.isActive,
+    createdAt: user.createdAt
+  };
+}
+
+/**
+ * POST /api/auth/register
+ * Public student registration. Admin accounts cannot be created via this endpoint.
+ */
+export async function register(req, res, next) {
+  try {
+    const { name, email, password, phone, preferredLanguage } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email, and password are required."
+      });
+    }
+
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters long."
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const existing = await User.findOne({ email: normalizedEmail });
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        message: "An account with this email already exists."
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(String(password), 10);
+    const allowedLanguages = ["English", "Hindi", "Bengali"];
+    const safeLang = allowedLanguages.includes(preferredLanguage)
+      ? preferredLanguage
+      : "English";
+
+    const user = await User.create({
+      name: String(name).trim(),
+      email: normalizedEmail,
+      phone: phone ? String(phone).trim() : "",
+      passwordHash,
+      role: "student",
+      preferredLanguage: safeLang
+    });
+
+    const token = signToken(user);
+    return res.status(201).json({
+      success: true,
+      message: "Registration successful.",
+      token,
+      user: serializeUser(user)
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * POST /api/auth/admin-register
+ * Owner-authorized administrator registration protected by ADMIN_REGISTRATION_KEY.
+ */
+export async function registerAdmin(req, res, next) {
+  try {
+    const { name, email, password, phone, adminSecretKey } = req.body;
+
+    const configuredKey = process.env.ADMIN_REGISTRATION_KEY?.trim();
+    if (!configuredKey) {
+      return res.status(403).json({
+        success: false,
+        message: "Admin registration is disabled by the application owner."
+      });
+    }
+
+    if (!name || !email || !password || !adminSecretKey) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email, password, and Owner Secret Key are required."
+      });
+    }
+
+    const providedBuf = Buffer.from(String(adminSecretKey).trim(), "utf8");
+    const expectedBuf = Buffer.from(configuredKey, "utf8");
+    const keyValid =
+      providedBuf.length === expectedBuf.length &&
+      crypto.timingSafeEqual(providedBuf, expectedBuf);
+
+    if (!keyValid) {
+      return res.status(403).json({
+        success: false,
+        message: "Invalid Owner Secret Key. Administrator account creation denied."
+      });
+    }
+
+    if (String(password).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 6 characters long."
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const existing = await User.findOne({ email: normalizedEmail });
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        message: "An account with this email already exists."
+      });
+    }
+
+    const passwordHash = await bcrypt.hash(String(password), 10);
+    const user = await User.create({
+      name: String(name).trim(),
+      email: normalizedEmail,
+      phone: phone ? String(phone).trim() : "",
+      passwordHash,
+      role: "admin",
+      preferredLanguage: "English"
+    });
+
+    const token = signToken(user);
+    return res.status(201).json({
+      success: true,
+      message: "Administrator account created successfully.",
+      token,
+      user: serializeUser(user)
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * POST /api/auth/login
+ * Authenticates student or admin with email + password.
+ */
+export async function login(req, res, next) {
+  try {
+    const { email, password, portal } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and password are required."
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail }).select(
+      "+passwordHash"
+    );
+
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password."
+      });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: "Account is deactivated. Please contact the administrator."
+      });
+    }
+
+    const isMatch = await bcrypt.compare(String(password), user.passwordHash);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid email or password."
+      });
+    }
+
+    if (portal === "admin" && user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "Admin access only. Please use the Student Login tab."
+      });
+    }
+
+    const token = signToken(user);
+    return res.json({
+      success: true,
+      message: "Login successful.",
+      token,
+      user: serializeUser(user)
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * GET /api/auth/me
+ */
+export async function getMe(req, res) {
+  return res.json({
+    success: true,
+    user: serializeUser(req.user)
+  });
+}
+
+/**
+ * PUT /api/auth/me
+ * Update current user's name, phone, or preferred language.
+ */
+export async function updateMe(req, res, next) {
+  try {
+    const { name, phone, preferredLanguage } = req.body;
+    const updates = {};
+
+    if (name && String(name).trim().length >= 2) {
+      updates.name = String(name).trim();
+    }
+    if (typeof phone === "string") {
+      updates.phone = phone.trim();
+    }
+    if (["English", "Hindi", "Bengali"].includes(preferredLanguage)) {
+      updates.preferredLanguage = preferredLanguage;
+    }
+
+    const updated = await User.findByIdAndUpdate(req.user._id, updates, {
+      new: true,
+      runValidators: true
+    });
+
+    return res.json({
+      success: true,
+      message: "Profile updated successfully.",
+      user: serializeUser(updated)
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * POST /api/auth/forgot-password
+ * Generates a 6-digit password reset code stored hashed in MongoDB.
+ */
+export async function forgotPassword(req, res, next) {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({
+        success: false,
+        message: "Please provide your registered email address."
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+
+    // Do not reveal account existence in production; generate token only if found
+    if (!user) {
+      return res.json({
+        success: true,
+        message:
+          "If an account exists with this email, a password reset code has been generated."
+      });
+    }
+
+    const resetCode = String(crypto.randomInt(100000, 999999));
+    const resetTokenHash = crypto
+      .createHash("sha256")
+      .update(resetCode)
+      .digest("hex");
+
+    user.resetTokenHash = resetTokenHash;
+    user.resetTokenExpires = new Date(Date.now() + 15 * 60 * 1000);
+    await user.save({ validateBeforeSave: false });
+
+    const payload = {
+      success: true,
+      message:
+        "Password reset code generated (valid for 15 minutes)."
+    };
+
+    // Free ₹0 local/demo mode without external email service
+    if (process.env.NODE_ENV !== "production") {
+      payload.demoResetCode = resetCode;
+    }
+
+    return res.json(payload);
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * POST /api/auth/reset-password
+ */
+export async function resetPassword(req, res, next) {
+  try {
+    const { email, code, newPassword } = req.body;
+
+    if (!email || !code || !newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: "Email, reset code, and new password are required."
+      });
+    }
+
+    if (String(newPassword).length < 6) {
+      return res.status(400).json({
+        success: false,
+        message: "New password must be at least 6 characters."
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const codeHash = crypto
+      .createHash("sha256")
+      .update(String(code).trim())
+      .digest("hex");
+
+    const user = await User.findOne({
+      email: normalizedEmail,
+      resetTokenHash: codeHash,
+      resetTokenExpires: { $gt: new Date() }
+    }).select("+resetTokenHash +resetTokenExpires");
+
+    if (!user) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired reset code."
+      });
+    }
+
+    user.passwordHash = await bcrypt.hash(String(newPassword), 10);
+    user.resetTokenHash = undefined;
+    user.resetTokenExpires = undefined;
+    await user.save();
+
+    return res.json({
+      success: true,
+      message: "Password reset successful. You can now log in."
+    });
+  } catch (error) {
+    next(error);
+  }
+}
