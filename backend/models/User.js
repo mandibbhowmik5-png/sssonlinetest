@@ -41,6 +41,10 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true
     },
+    emailVerified: {
+      type: Boolean,
+      default: true
+    },
     resetTokenHash: {
       type: String,
       select: false

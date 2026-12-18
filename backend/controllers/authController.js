@@ -36,9 +36,32 @@ export function getOtpStatus(_req, res) {
   });
 }
 
+async function issueAndSendRegisterOtp(email) {
+  const otp = String(crypto.randomInt(100000, 999999));
+  const codeHash = crypto.createHash("sha256").update(otp).digest("hex");
+
+  await Otp.deleteMany({ email, purpose: "register" });
+  await Otp.create({
+    email,
+    purpose: "register",
+    codeHash,
+    expiresAt: new Date(Date.now() + 10 * 60 * 1000)
+  });
+
+  if (isGmailConfigured()) {
+    await sendOtpEmail({ to: email, otp, purpose: "register" });
+    return { sentViaEmail: true };
+  }
+
+  return {
+    sentViaEmail: false,
+    demoOtp: process.env.NODE_ENV !== "production" ? otp : undefined
+  };
+}
+
 /**
  * POST /api/auth/send-register-otp
- * Sends a 6-digit email verification OTP to Gmail when Gmail SMTP is configured.
+ * Resends a 6-digit email verification OTP for a pending registration.
  */
 export async function sendRegisterOtp(req, res, next) {
   try {
@@ -50,7 +73,16 @@ export async function sendRegisterOtp(req, res, next) {
       });
     }
 
-    if (!isGmailConfigured()) {
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const existing = await User.findOne({ email: normalizedEmail });
+    if (existing && existing.emailVerified !== false) {
+      return res.status(409).json({
+        success: false,
+        message: "An account with this email is already verified."
+      });
+    }
+
+    if (!isGmailConfigured() && process.env.NODE_ENV === "production") {
       return res.status(400).json({
         success: false,
         message:
@@ -58,31 +90,14 @@ export async function sendRegisterOtp(req, res, next) {
       });
     }
 
-    const normalizedEmail = String(email).trim().toLowerCase();
-    const existing = await User.findOne({ email: normalizedEmail });
-    if (existing) {
-      return res.status(409).json({
-        success: false,
-        message: "An account with this email already exists."
-      });
-    }
-
-    const otp = String(crypto.randomInt(100000, 999999));
-    const codeHash = crypto.createHash("sha256").update(otp).digest("hex");
-
-    await Otp.deleteMany({ email: normalizedEmail, purpose: "register" });
-    await Otp.create({
-      email: normalizedEmail,
-      purpose: "register",
-      codeHash,
-      expiresAt: new Date(Date.now() + 10 * 60 * 1000)
-    });
-
-    await sendOtpEmail({ to: normalizedEmail, otp, purpose: "register" });
+    const delivery = await issueAndSendRegisterOtp(normalizedEmail);
 
     return res.json({
       success: true,
-      message: "6-digit verification OTP sent to your email."
+      message: delivery.sentViaEmail
+        ? `6-digit verification OTP sent to ${normalizedEmail}.`
+        : "6-digit verification OTP generated (Gmail SMTP not configured in local dev).",
+      demoOtp: delivery.demoOtp
     });
   } catch (error) {
     next(error);
@@ -91,11 +106,11 @@ export async function sendRegisterOtp(req, res, next) {
 
 /**
  * POST /api/auth/register
- * Public student registration. Admin accounts cannot be created via this endpoint.
+ * Step 1: Creates student account and sends 6-digit verification OTP to email.
  */
 export async function register(req, res, next) {
   try {
-    const { name, email, password, phone, preferredLanguage, otp } = req.body;
+    const { name, email, password, phone, preferredLanguage } = req.body;
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -113,41 +128,11 @@ export async function register(req, res, next) {
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const existing = await User.findOne({ email: normalizedEmail });
-    if (existing) {
+    if (existing && existing.emailVerified !== false) {
       return res.status(409).json({
         success: false,
         message: "An account with this email already exists."
       });
-    }
-
-    if (isGmailConfigured()) {
-      if (!otp || !String(otp).trim()) {
-        return res.status(400).json({
-          success: false,
-          message: "Please enter the 6-digit OTP sent to your email."
-        });
-      }
-
-      const codeHash = crypto
-        .createHash("sha256")
-        .update(String(otp).trim())
-        .digest("hex");
-
-      const otpRecord = await Otp.findOne({
-        email: normalizedEmail,
-        purpose: "register",
-        codeHash,
-        expiresAt: { $gt: new Date() }
-      });
-
-      if (!otpRecord) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid or expired email OTP."
-        });
-      }
-
-      await Otp.deleteMany({ email: normalizedEmail, purpose: "register" });
     }
 
     const passwordHash = await bcrypt.hash(String(password), 10);
@@ -156,19 +141,105 @@ export async function register(req, res, next) {
       ? preferredLanguage
       : "English";
 
-    const user = await User.create({
-      name: String(name).trim(),
-      email: normalizedEmail,
-      phone: phone ? String(phone).trim() : "",
-      passwordHash,
-      role: "student",
-      preferredLanguage: safeLang
-    });
+    const shouldRequireOtp =
+      isGmailConfigured() || process.env.NODE_ENV !== "production";
+
+    let user;
+    if (existing && existing.emailVerified === false) {
+      existing.name = String(name).trim();
+      existing.phone = phone ? String(phone).trim() : "";
+      existing.passwordHash = passwordHash;
+      existing.preferredLanguage = safeLang;
+      existing.emailVerified = !shouldRequireOtp;
+      user = await existing.save();
+    } else {
+      user = await User.create({
+        name: String(name).trim(),
+        email: normalizedEmail,
+        phone: phone ? String(phone).trim() : "",
+        passwordHash,
+        role: "student",
+        preferredLanguage: safeLang,
+        emailVerified: !shouldRequireOtp
+      });
+    }
+
+    if (shouldRequireOtp) {
+      const delivery = await issueAndSendRegisterOtp(normalizedEmail);
+      return res.status(201).json({
+        success: true,
+        requiresVerification: true,
+        email: normalizedEmail,
+        message: delivery.sentViaEmail
+          ? `Account created! Enter the 6-digit OTP sent to ${normalizedEmail}.`
+          : "Account created! Enter the 6-digit verification OTP below.",
+        demoOtp: delivery.demoOtp
+      });
+    }
 
     const token = signToken(user);
     return res.status(201).json({
       success: true,
+      requiresVerification: false,
       message: "Registration successful.",
+      token,
+      user: serializeUser(user)
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * POST /api/auth/verify-register-otp
+ * Step 2: Verifies 6-digit OTP after account creation and logs the student in.
+ */
+export async function verifyRegisterOtp(req, res, next) {
+  try {
+    const { email, otp } = req.body;
+    if (!email || !otp) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and 6-digit OTP are required."
+      });
+    }
+
+    const normalizedEmail = String(email).trim().toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: "Account not found. Please register again."
+      });
+    }
+
+    const codeHash = crypto
+      .createHash("sha256")
+      .update(String(otp).trim())
+      .digest("hex");
+
+    const otpRecord = await Otp.findOne({
+      email: normalizedEmail,
+      purpose: "register",
+      codeHash,
+      expiresAt: { $gt: new Date() }
+    });
+
+    if (!otpRecord) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid or expired OTP. Please check the code or resend."
+      });
+    }
+
+    user.emailVerified = true;
+    await user.save();
+    await Otp.deleteMany({ email: normalizedEmail, purpose: "register" });
+
+    const token = signToken(user);
+    return res.json({
+      success: true,
+      message: "Email verified successfully! Welcome to Education Hub.",
       token,
       user: serializeUser(user)
     });
@@ -297,6 +368,19 @@ export async function login(req, res, next) {
       return res.status(403).json({
         success: false,
         message: "Admin access only. Please use the Student Login tab."
+      });
+    }
+
+    if (user.emailVerified === false) {
+      const delivery = await issueAndSendRegisterOtp(normalizedEmail);
+      return res.status(403).json({
+        success: false,
+        requiresVerification: true,
+        email: normalizedEmail,
+        message: delivery.sentViaEmail
+          ? `Email not verified yet. A fresh 6-digit OTP was sent to ${normalizedEmail}.`
+          : "Email not verified yet. Enter the 6-digit verification OTP.",
+        demoOtp: delivery.demoOtp
       });
     }
 

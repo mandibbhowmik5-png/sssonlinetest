@@ -13,7 +13,7 @@ import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 
 export default function LoginPage() {
-  const { login, isAuthenticated, user } = useAuth();
+  const { login, verifyRegisterOtp, isAuthenticated, user } = useAuth();
   const { language, setLanguage } = useLanguage();
   const navigate = useNavigate();
 
@@ -21,6 +21,9 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [verifyPendingEmail, setVerifyPendingEmail] = useState("");
+  const [verifyOtp, setVerifyOtp] = useState("");
+  const [verifyDemoOtp, setVerifyDemoOtp] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
@@ -59,12 +62,39 @@ export default function LoginPage() {
         setError(
           "Cannot reach the backend server. Verify VITE_API_URL in Vercel (and redeploy), CLIENT_URL in Render, or wait 30s if Render is waking up."
         );
+      } else if (err.response?.data?.requiresVerification) {
+        setVerifyPendingEmail(err.response.data.email || email.trim());
+        setVerifyDemoOtp(err.response.data.demoOtp || "");
+        setError(err.response.data.message);
       } else {
         setError(
           err.response?.data?.message ||
             "Unable to sign in. Please verify your credentials."
         );
       }
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleVerifyPendingOtp = async (e) => {
+    e.preventDefault();
+    setError("");
+    if (!/^\d{6}$/.test(verifyOtp.trim())) {
+      setError("Please enter the 6-digit verification OTP.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const verifiedUser = await verifyRegisterOtp({
+        email: verifyPendingEmail,
+        otp: verifyOtp.trim()
+      });
+      navigate(verifiedUser.role === "admin" ? "/admin" : "/dashboard", {
+        replace: true
+      });
+    } catch (err) {
+      setError(err.response?.data?.message || "Invalid or expired OTP.");
     } finally {
       setSubmitting(false);
     }
@@ -229,6 +259,42 @@ export default function LoginPage() {
               : "Sign In & Continue"}
           </button>
         </form>
+
+        {verifyPendingEmail && (
+          <form
+            onSubmit={handleVerifyPendingOtp}
+            className="mt-4 p-4 rounded-xl bg-[#eff6ff] border border-[#bfdbfe] space-y-3"
+          >
+            <p className="text-xs font-bold text-[#1e3a8a]">
+              Verify your email ({verifyPendingEmail}) with the 6-digit OTP:
+            </p>
+            {verifyDemoOtp && (
+              <p className="text-xs font-bold text-[#15803d]">
+                Local Dev OTP: <span className="font-mono">{verifyDemoOtp}</span>
+              </p>
+            )}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={6}
+                value={verifyOtp}
+                onChange={(e) =>
+                  setVerifyOtp(e.target.value.replace(/\D/g, "").slice(0, 6))
+                }
+                placeholder="6-digit OTP"
+                className="flex-1 px-3 py-2 border border-blue-300 rounded-lg bg-white text-sm font-bold tracking-widest"
+              />
+              <button
+                type="submit"
+                disabled={submitting}
+                className="px-4 py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-bold text-xs sm:text-sm"
+              >
+                Verify
+              </button>
+            </div>
+          </form>
+        )}
 
         {portal === "student" ? (
           <div className="mt-6 pt-5 border-t border-slate-200 text-center text-sm text-slate-600">

@@ -51,6 +51,14 @@ export function AuthProvider({ children }) {
 
   const register = async (payload) => {
     const res = await api.post("/auth/register", payload);
+    if (res.data.token && res.data.user) {
+      saveSession(res.data.token, res.data.user);
+    }
+    return res.data;
+  };
+
+  const verifyRegisterOtp = async (payload) => {
+    const res = await api.post("/auth/verify-register-otp", payload);
     saveSession(res.data.token, res.data.user);
     return res.data.user;
   };
@@ -81,6 +89,7 @@ export function AuthProvider({ children }) {
         isAdmin: user?.role === "admin",
         login,
         register,
+        verifyRegisterOtp,
         registerAdmin,
         logout,
         updateUserLocal
