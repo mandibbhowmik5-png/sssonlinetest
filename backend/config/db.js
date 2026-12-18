@@ -19,10 +19,27 @@ export async function connectDB() {
     return;
   }
 
-  const mongoUri = process.env.MONGO_URI?.trim();
-  if (!mongoUri || mongoUri.includes("<username>")) {
+  let mongoUri = (process.env.MONGO_URI || "").trim();
+  if (mongoUri.startsWith("MONGO_URI=")) {
+    mongoUri = mongoUri.slice("MONGO_URI=".length).trim();
+  }
+  mongoUri = mongoUri.replace(/^["']+|["']+$/g, "").trim();
+
+  if (!mongoUri || mongoUri.includes("<username>") || mongoUri.includes("<db_password>")) {
     throw new Error(
-      "MONGO_URI is not configured. Set a valid MongoDB Atlas connection string in backend/.env or Render Environment Variables."
+      "MONGO_URI is not configured or still contains placeholder <username>/<db_password>. Set your real MongoDB Atlas connection string in Render Environment Variables."
+    );
+  }
+
+  if (
+    !mongoUri.startsWith("mongodb://") &&
+    !mongoUri.startsWith("mongodb+srv://")
+  ) {
+    const safeHint = mongoUri.includes("://")
+      ? `${mongoUri.split("://")[0]}://...`
+      : `starts with "${mongoUri.slice(0, 12)}"`;
+    throw new Error(
+      `Invalid MONGO_URI (${safeHint}). In Render Environment Variables, Key must be MONGO_URI and Value must be ONLY the mongodb+srv://... URI (no quotes, no MONGO_URI= prefix, and not an https:// Atlas dashboard URL).`
     );
   }
 
