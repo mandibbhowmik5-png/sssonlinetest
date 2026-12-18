@@ -39,7 +39,7 @@ const questionSchema = new mongoose.Schema(
     subject: {
       type: String,
       trim: true,
-      default: "Child Development & Pedagogy"
+      default: "Mathematics"
     },
     difficulty: {
       type: String,

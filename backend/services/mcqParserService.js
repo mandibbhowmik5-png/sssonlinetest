@@ -137,7 +137,7 @@ function splitInlineOptions(line) {
  */
 export function parseMCQsFromText(rawText, options = {}) {
   const defaultLanguage = options.defaultLanguage || "English";
-  const defaultSubject = options.defaultSubject || "Child Development & Pedagogy";
+  const defaultSubject = options.defaultSubject || "Mathematics";
 
   const normalizedInput = String(rawText || "")
     .replace(/\r\n/g, "\n")

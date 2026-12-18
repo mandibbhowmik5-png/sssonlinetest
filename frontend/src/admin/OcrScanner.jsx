@@ -18,22 +18,12 @@ import api from "../services/api";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
-const SUBJECTS = [
-  "Child Development & Pedagogy",
-  "Mathematics",
-  "Environmental Studies",
-  "English Pedagogy",
-  "Bengali Pedagogy",
-  "Science",
-  "Social Studies"
-];
+const SUBJECTS = ["Mathematics"];
 
 export default function OcrScanner({ onQuestionsSaved, onTestCreated }) {
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [ocrLanguage, setOcrLanguage] = useState("Multilingual");
-  const [defaultSubject, setDefaultSubject] = useState(
-    "Child Development & Pedagogy"
-  );
+  const [defaultSubject, setDefaultSubject] = useState("Mathematics");
   const [useGemini, setUseGemini] = useState(false);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
 

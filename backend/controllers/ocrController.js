@@ -70,7 +70,7 @@ export async function scanUploadedFiles(req, res, next) {
       rawText,
       language = "Multilingual",
       forceLanguage = "",
-      subject = "Child Development & Pedagogy",
+      subject = "Mathematics",
       useGemini = false
     } = req.body;
 

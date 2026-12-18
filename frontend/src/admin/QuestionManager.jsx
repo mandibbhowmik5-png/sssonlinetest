@@ -16,15 +16,7 @@ import api from "../services/api";
 import LoadingSpinner from "../components/LoadingSpinner";
 import ConfirmDialog from "../components/ConfirmDialog";
 
-const SUBJECTS = [
-  "Child Development & Pedagogy",
-  "Mathematics",
-  "Environmental Studies",
-  "English Pedagogy",
-  "Bengali Pedagogy",
-  "Science",
-  "Social Studies"
-];
+const SUBJECTS = ["Mathematics"];
 
 const EMPTY_FORM = {
   questionText: "",
@@ -32,7 +24,7 @@ const EMPTY_FORM = {
   correctAnswer: 0,
   explanation: "",
   language: "English",
-  subject: "Child Development & Pedagogy",
+  subject: "Mathematics",
   difficulty: "Medium"
 };
 

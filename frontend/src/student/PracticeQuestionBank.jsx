@@ -15,15 +15,7 @@ import LoadingSpinner from "../components/LoadingSpinner";
 import { useLanguage } from "../context/LanguageContext";
 import api from "../services/api";
 
-const SUBJECTS = [
-  "Child Development & Pedagogy",
-  "Mathematics",
-  "Environmental Studies",
-  "English Pedagogy",
-  "Bengali Pedagogy",
-  "Science",
-  "Social Studies"
-];
+const SUBJECTS = ["Mathematics"];
 
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
@@ -39,7 +31,7 @@ export default function PracticeQuestionBank() {
 
   const [filters, setFilters] = useState({
     language: "All",
-    subject: "All",
+    subject: "Mathematics",
     difficulty: "All",
     search: ""
   });
@@ -236,7 +228,6 @@ export default function PracticeQuestionBank() {
               }
               className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
             >
-              <option value="All">All Subjects</option>
               {SUBJECTS.map((s) => (
                 <option key={s} value={s}>
                   {s}

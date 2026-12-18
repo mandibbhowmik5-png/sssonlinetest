@@ -17,7 +17,7 @@ function validateQuestionPayload(item) {
   const language = ["English", "Hindi", "Bengali"].includes(item.language)
     ? item.language
     : "English";
-  const subject = String(item.subject || "Child Development & Pedagogy").trim();
+  const subject = String(item.subject || "Mathematics").trim();
   const difficulty = ["Easy", "Medium", "Hard"].includes(item.difficulty)
     ? item.difficulty
     : "Medium";
@@ -245,7 +245,8 @@ export async function getPracticeQuestions(req, res, next) {
     const filter = {
       isVerified: true,
       correctAnswer: { $gte: 0 },
-      language: { $ne: "Hindi" }
+      language: { $ne: "Hindi" },
+      subject: "Mathematics"
     };
     if (language && language !== "All") filter.language = language;
     if (subject && subject !== "All") filter.subject = subject;
