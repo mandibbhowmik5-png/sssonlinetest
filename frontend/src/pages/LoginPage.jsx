@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import {
   BookOpenCheck,
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
+import api from "../services/api";
 
 export default function LoginPage() {
   const { login, verifyRegisterOtp, isAuthenticated, user } = useAuth();
@@ -26,6 +27,28 @@ export default function LoginPage() {
   const [verifyDemoOtp, setVerifyDemoOtp] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [wakingServer, setWakingServer] = useState(false);
+
+  // Pre-warm Render backend while the user types their credentials
+  useEffect(() => {
+    let active = true;
+    const slowTimer = setTimeout(() => {
+      if (active) setWakingServer(true);
+    }, 1500);
+
+    api
+      .get("/health")
+      .catch(() => {})
+      .finally(() => {
+        clearTimeout(slowTimer);
+        if (active) setWakingServer(false);
+      });
+
+    return () => {
+      active = false;
+      clearTimeout(slowTimer);
+    };
+  }, []);
 
   if (isAuthenticated && user) {
     return (
@@ -237,6 +260,12 @@ export default function LoginPage() {
               </button>
             </div>
           </div>
+
+          {wakingServer && (
+            <div className="p-2.5 rounded-lg bg-[#eff6ff] border border-blue-200 text-[#1e3a8a] text-xs font-semibold text-center">
+              Connecting to server (Render cold start may take ~30s)...
+            </div>
+          )}
 
           {error && (
             <div

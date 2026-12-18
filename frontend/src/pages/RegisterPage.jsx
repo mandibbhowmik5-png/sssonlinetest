@@ -40,6 +40,10 @@ export default function RegisterPage() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    api.get("/health").catch(() => {});
+  }, []);
+
+  useEffect(() => {
     if (otpCooldown <= 0) return;
     const timer = setInterval(() => {
       setOtpCooldown((prev) => (prev <= 1 ? 0 : prev - 1));
