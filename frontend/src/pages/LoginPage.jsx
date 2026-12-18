@@ -79,10 +79,10 @@ export default function LoginPage() {
             <BookOpenCheck className="w-7 h-7" />
           </div>
           <h1 className="text-2xl font-bold text-[#1e3a8a] tracking-tight">
-            CTET MOCK TEST PORTAL
+            EDUCATION HUB
           </h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Sign in to begin your online CTET examination
+          <p className="text-sm font-semibold text-slate-600 mt-1">
+            Central Teacher Eligibility Test
           </p>
         </div>
 
@@ -233,7 +233,7 @@ export default function LoginPage() {
 
         {portal === "student" ? (
           <div className="mt-6 pt-5 border-t border-slate-200 text-center text-sm text-slate-600">
-            New CTET aspirant?{" "}
+            New aspirant?{" "}
             <Link
               to="/register"
               className="font-bold text-[#2563eb] hover:underline"

@@ -64,7 +64,7 @@ const authLimiter = rateLimit({
 const healthPayload = () => ({
   success: true,
   status: "ok",
-  service: "CTET Mock Test Platform API",
+  service: "Education Hub - Central Teacher Eligibility Test API",
   database: {
     connected: mongoose.connection.readyState === 1,
     name: mongoose.connection.name || null

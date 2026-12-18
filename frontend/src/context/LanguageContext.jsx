@@ -2,11 +2,11 @@ import { createContext, useContext, useState } from "react";
 
 const TRANSLATIONS = {
   English: {
-    portalTitle: "CTET Online Mock Test Portal",
+    portalTitle: "Education Hub",
     portalSubtitle: "Central Teacher Eligibility Test — Practice & Assessment System",
     welcomeBack: "Welcome",
     chooseLanguage: "Interface Language",
-    availableTests: "Available CTET Mock Tests",
+    availableTests: "Available Central Teacher Eligibility Test Mock Tests",
     previousResults: "Previous Examination Results",
     totalAttempted: "Attempted Tests",
     averageScore: "Average Score",
@@ -61,11 +61,11 @@ const TRANSLATIONS = {
     wrongLabel: "Wrong"
   },
   Hindi: {
-    portalTitle: "CTET ऑनलाइन मॉक टेस्ट पोर्टल",
-    portalSubtitle: "केंद्रीय शिक्षक पात्रता परीक्षा — अभ्यास एवं मूल्यांकन प्रणाली",
+    portalTitle: "Education Hub",
+    portalSubtitle: "केंद्रीय शिक्षक पात्रता परीक्षा (Central Teacher Eligibility Test) — अभ्यास प्रणाली",
     welcomeBack: "स्वागत है",
     chooseLanguage: "अपनी भाषा चुनें",
-    availableTests: "उपलब्ध CTET मॉक टेस्ट",
+    availableTests: "उपलब्ध मॉक टेस्ट",
     previousResults: "पिछले परीक्षा परिणाम",
     totalAttempted: "कुल दिए गए टेस्ट",
     averageScore: "औसत स्कोर",
@@ -120,11 +120,11 @@ const TRANSLATIONS = {
     wrongLabel: "गलत"
   },
   Bengali: {
-    portalTitle: "CTET অনলাইন মক টেস্ট পোর্টাল",
-    portalSubtitle: "কেন্দ্রীয় শিক্ষক যোগ্যতা পরীক্ষা — অনুশীলন ও মূল্যায়ন ব্যবস্থা",
+    portalTitle: "Education Hub",
+    portalSubtitle: "কেন্দ্রীয় শিক্ষক যোগ্যতা পরীক্ষা (Central Teacher Eligibility Test) — অনুশীলন ব্যবস্থা",
     welcomeBack: "স্বাগতম",
     chooseLanguage: "আপনার ভাষা নির্বাচন করুন",
-    availableTests: "উপলব্ধ CTET মক টেস্টসমূহ",
+    availableTests: "উপলব্ধ মক টেস্টসমূহ",
     previousResults: "পূর্ববর্তী পরীক্ষার ফলাফল",
     totalAttempted: "মোট প্রদত্ত পরীক্ষা",
     averageScore: "গড় নম্বর",

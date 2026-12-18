@@ -109,7 +109,7 @@ export default function AdminSignupPage() {
             Administrator Sign Up
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Owner-authorized registration for CTET Portal Administrators
+            Owner-authorized registration for Education Hub Administrators
           </p>
         </div>
 

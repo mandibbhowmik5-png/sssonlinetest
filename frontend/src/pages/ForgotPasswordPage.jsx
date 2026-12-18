@@ -75,7 +75,7 @@ export default function ForgotPasswordPage() {
           </div>
           <h1 className="text-2xl font-bold text-[#1e3a8a]">Reset Password</h1>
           <p className="text-sm text-slate-500 mt-1">
-            Recover access to your CTET Mock Test account
+            Recover access to your Education Hub account
           </p>
         </div>
 
