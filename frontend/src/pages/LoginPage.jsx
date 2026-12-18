@@ -55,10 +55,16 @@ export default function LoginPage() {
         navigate("/dashboard", { replace: true });
       }
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to sign in. Please verify your credentials."
-      );
+      if (!err.response) {
+        setError(
+          "Cannot reach the backend server. Verify VITE_API_URL in Vercel (and redeploy), CLIENT_URL in Render, or wait 30s if Render is waking up."
+        );
+      } else {
+        setError(
+          err.response?.data?.message ||
+            "Unable to sign in. Please verify your credentials."
+        );
+      }
     } finally {
       setSubmitting(false);
     }
