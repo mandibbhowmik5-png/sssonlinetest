@@ -1,5 +1,7 @@
 import { Router } from "express";
 import {
+  getOtpStatus,
+  sendRegisterOtp,
   register,
   registerAdmin,
   login,
@@ -12,6 +14,8 @@ import { protect } from "../middleware/authMiddleware.js";
 
 const router = Router();
 
+router.get("/otp-status", getOtpStatus);
+router.post("/send-register-otp", sendRegisterOtp);
 router.post("/register", register);
 router.post("/admin-register", registerAdmin);
 router.post("/login", login);
