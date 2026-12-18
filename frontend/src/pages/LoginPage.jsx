@@ -82,7 +82,7 @@ export default function LoginPage() {
             EDUCATION HUB
           </h1>
           <p className="text-sm font-semibold text-slate-600 mt-1">
-            Central Teacher Eligibility Test
+            MATHEMATICS SEMESTER FOR HS
           </p>
         </div>
 

@@ -64,7 +64,7 @@ const authLimiter = rateLimit({
 const healthPayload = () => ({
   success: true,
   status: "ok",
-  service: "Education Hub - Central Teacher Eligibility Test API",
+  service: "Education Hub - MATHEMATICS SEMESTER FOR HS API",
   database: {
     connected: mongoose.connection.readyState === 1,
     name: mongoose.connection.name || null

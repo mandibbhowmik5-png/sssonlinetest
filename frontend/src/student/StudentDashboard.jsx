@@ -123,7 +123,7 @@ export default function StudentDashboard() {
             <div>
               <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#2563eb] bg-[#eff6ff] px-3 py-1 rounded-full border border-blue-200">
                 <UserCheck className="w-3.5 h-3.5" />
-                Education Hub • Central Teacher Eligibility Test
+                Education Hub • MATHEMATICS SEMESTER FOR HS
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#1e3a8a] mt-2">
                 {t.welcomeBack}, {user?.name}!
@@ -295,7 +295,7 @@ export default function StudentDashboard() {
                         </h4>
                         <p className="text-xs sm:text-sm text-slate-600 mt-2 line-clamp-3">
                           {test.description ||
-                            "Central Teacher Eligibility Test online examination practice paper."}
+                            "MATHEMATICS SEMESTER FOR HS online examination practice paper."}
                         </p>
 
                         <div className="mt-4 grid grid-cols-3 gap-2 text-center bg-white rounded-lg p-2.5 border border-slate-200 text-xs">

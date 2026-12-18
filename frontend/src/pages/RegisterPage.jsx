@@ -148,7 +148,7 @@ export default function RegisterPage() {
             Student Registration
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Education Hub — Central Teacher Eligibility Test
+            Education Hub — MATHEMATICS SEMESTER FOR HS
           </p>
         </div>
 

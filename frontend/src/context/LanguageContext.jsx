@@ -3,10 +3,10 @@ import { createContext, useContext, useState } from "react";
 const TRANSLATIONS = {
   English: {
     portalTitle: "Education Hub",
-    portalSubtitle: "Central Teacher Eligibility Test — Practice & Assessment System",
+    portalSubtitle: "MATHEMATICS SEMESTER FOR HS — Practice & Assessment System",
     welcomeBack: "Welcome",
     chooseLanguage: "Interface Language",
-    availableTests: "Available Central Teacher Eligibility Test Mock Tests",
+    availableTests: "Available MATHEMATICS SEMESTER FOR HS Mock Tests",
     previousResults: "Previous Examination Results",
     totalAttempted: "Attempted Tests",
     averageScore: "Average Score",
@@ -62,7 +62,7 @@ const TRANSLATIONS = {
   },
   Hindi: {
     portalTitle: "Education Hub",
-    portalSubtitle: "केंद्रीय शिक्षक पात्रता परीक्षा (Central Teacher Eligibility Test) — अभ्यास प्रणाली",
+    portalSubtitle: "MATHEMATICS SEMESTER FOR HS — अभ्यास प्रणाली",
     welcomeBack: "स्वागत है",
     chooseLanguage: "अपनी भाषा चुनें",
     availableTests: "उपलब्ध मॉक टेस्ट",
@@ -121,7 +121,7 @@ const TRANSLATIONS = {
   },
   Bengali: {
     portalTitle: "Education Hub",
-    portalSubtitle: "কেন্দ্রীয় শিক্ষক যোগ্যতা পরীক্ষা (Central Teacher Eligibility Test) — অনুশীলন ব্যবস্থা",
+    portalSubtitle: "MATHEMATICS SEMESTER FOR HS — অনুশীলন ব্যবস্থা",
     welcomeBack: "স্বাগতম",
     chooseLanguage: "আপনার ভাষা নির্বাচন করুন",
     availableTests: "উপলব্ধ মক টেস্টসমূহ",

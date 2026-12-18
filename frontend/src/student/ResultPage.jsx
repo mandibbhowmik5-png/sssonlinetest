@@ -116,7 +116,7 @@ export default function ResultPage() {
 
           <div className="bg-[#eff6ff] border-2 border-[#bfdbfe] rounded-xl p-6 text-center">
             <h2 className="text-lg font-bold text-[#1e3a8a]">
-              {result.testId?.title || "Central Teacher Eligibility Test"}
+              {result.testId?.title || "MATHEMATICS SEMESTER FOR HS"}
             </h2>
             <p className="text-sm text-slate-600 mt-1">
               Candidate: <strong>{result.userId?.name}</strong> (
