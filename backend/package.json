@@ -1,6 +1,7 @@
 {
   "name": "ctet-mock-test-backend",
   "version": "1.0.0",
+  "license": "MIT",
   "description": "Backend REST API for CTET Online Mock Test Platform",
   "main": "server.js",
   "type": "module",
