@@ -61,25 +61,31 @@ const authLimiter = rateLimit({
   }
 });
 
-app.get("/api/health", (_req, res) => {
-  res.json({
-    success: true,
-    status: "ok",
-    service: "CTET Mock Test Platform API",
-    database: {
-      connected: mongoose.connection.readyState === 1,
-      name: mongoose.connection.name || null
-    },
-    timestamp: new Date().toISOString()
-  });
+const healthPayload = () => ({
+  success: true,
+  status: "ok",
+  service: "CTET Mock Test Platform API",
+  database: {
+    connected: mongoose.connection.readyState === 1,
+    name: mongoose.connection.name || null
+  },
+  timestamp: new Date().toISOString()
 });
 
-app.use("/api/auth", authLimiter, authRoutes);
-app.use("/api/questions", questionRoutes);
-app.use("/api/tests", testRoutes);
-app.use("/api/results", resultRoutes);
-app.use("/api/ocr", ocrRoutes);
-app.use("/api/admin", adminRoutes);
+app.get("/", (_req, res) => {
+  res.json(healthPayload());
+});
+
+app.get(["/api/health", "/health"], (_req, res) => {
+  res.json(healthPayload());
+});
+
+app.use(["/api/auth", "/auth"], authLimiter, authRoutes);
+app.use(["/api/questions", "/questions"], questionRoutes);
+app.use(["/api/tests", "/tests"], testRoutes);
+app.use(["/api/results", "/results"], resultRoutes);
+app.use(["/api/ocr", "/ocr"], ocrRoutes);
+app.use(["/api/admin", "/admin"], adminRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);
