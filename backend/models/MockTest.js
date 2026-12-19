@@ -18,6 +18,11 @@ const mockTestSchema = new mongoose.Schema(
       enum: ["English", "Hindi", "Bengali", "Multilingual"],
       default: "English"
     },
+    classLevel: {
+      type: String,
+      enum: ["Class 11", "Class 12", "All"],
+      default: "All"
+    },
     questions: [
       {
         type: mongoose.Schema.Types.ObjectId,
@@ -74,6 +79,6 @@ const mockTestSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
-mockTestSchema.index({ published: 1, language: 1 });
+mockTestSchema.index({ published: 1, classLevel: 1, language: 1 });
 
 export default mongoose.model("MockTest", mockTestSchema);

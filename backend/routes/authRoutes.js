@@ -8,6 +8,7 @@ import {
   login,
   getMe,
   updateMe,
+  selectStudentClass,
   forgotPassword,
   resetPassword
 } from "../controllers/authController.js";
@@ -25,5 +26,6 @@ router.post("/forgot-password", forgotPassword);
 router.post("/reset-password", resetPassword);
 router.get("/me", protect, getMe);
 router.put("/me", protect, updateMe);
+router.put("/select-class", protect, selectStudentClass);
 
 export default router;

@@ -2,6 +2,7 @@ import User from "../models/User.js";
 import Question from "../models/Question.js";
 import MockTest from "../models/MockTest.js";
 import Result from "../models/Result.js";
+import { normalizeStudentClass } from "../utils/classAccess.js";
 
 /**
  * GET /api/admin/stats
@@ -86,6 +87,7 @@ export async function getStudents(_req, res, next) {
         email: s.email,
         phone: s.phone || "",
         preferredLanguage: s.preferredLanguage || "English",
+        studentClass: s.studentClass || "",
         isActive: s.isActive,
         createdAt: s.createdAt,
         attempts: st ? st.attempts : 0,
@@ -157,6 +159,49 @@ export async function deleteStudent(req, res, next) {
     return res.json({
       success: true,
       message: `Student account (${student.email}) and results permanently deleted.`
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * PATCH /api/admin/students/:id/class
+ * Allows an admin to assign or reset a student's class (Class 11, Class 12, or "").
+ */
+export async function updateStudentClass(req, res, next) {
+  try {
+    const rawClass = req.body.studentClass;
+    const nextClass = rawClass ? normalizeStudentClass(rawClass) : "";
+    if (rawClass && !nextClass) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid class. Choose Class 11, Class 12, or empty to reset."
+      });
+    }
+
+    const student = await User.findOneAndUpdate(
+      { _id: req.params.id, role: "student" },
+      { $set: { studentClass: nextClass } },
+      { new: true }
+    );
+
+    if (!student) {
+      return res.status(404).json({
+        success: false,
+        message: "Student account not found."
+      });
+    }
+
+    return res.json({
+      success: true,
+      message: nextClass
+        ? `Student class updated to ${nextClass}.`
+        : "Student class cleared (student can re-select on next login).",
+      student: {
+        id: student._id,
+        studentClass: student.studentClass || ""
+      }
     });
   } catch (error) {
     next(error);

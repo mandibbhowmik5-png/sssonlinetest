@@ -60,6 +60,18 @@ export default function StudentResultsManager() {
     }
   };
 
+  const handleChangeStudentClass = async (studentId, nextClass) => {
+    setError("");
+    try {
+      await api.patch(`/admin/students/${studentId}/class`, {
+        studentClass: nextClass
+      });
+      loadData();
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to update student class.");
+    }
+  };
+
   const handleConfirmAccountAction = async () => {
     if (!confirmAction) return;
     setActionLoading(true);
@@ -208,6 +220,7 @@ export default function StudentResultsManager() {
                 <tr className="bg-[#f8fafc] border-y border-slate-200 text-[#1e3a8a]">
                   <th className="py-3 px-4 font-bold">Student Name</th>
                   <th className="py-3 px-3 font-bold">Email</th>
+                  <th className="py-3 px-3 font-bold">Class</th>
                   <th className="py-3 px-3 font-bold">Language</th>
                   <th className="py-3 px-3 font-bold">Attempts</th>
                   <th className="py-3 px-3 font-bold">Avg %</th>
@@ -222,6 +235,19 @@ export default function StudentResultsManager() {
                       {st.name}
                     </td>
                     <td className="py-3 px-3 text-slate-600">{st.email}</td>
+                    <td className="py-3 px-3">
+                      <select
+                        value={st.studentClass || ""}
+                        onChange={(e) =>
+                          handleChangeStudentClass(st.id, e.target.value)
+                        }
+                        className="px-2 py-1 rounded border border-slate-300 bg-white text-xs font-bold text-[#1e3a8a]"
+                      >
+                        <option value="">Not Selected</option>
+                        <option value="Class 11">Class 11</option>
+                        <option value="Class 12">Class 12</option>
+                      </select>
+                    </td>
                     <td className="py-3 px-3 text-slate-600">
                       {st.preferredLanguage}
                     </td>

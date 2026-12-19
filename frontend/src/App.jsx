@@ -6,6 +6,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import AdminSignupPage from "./pages/AdminSignupPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
+import SelectClassPage from "./pages/SelectClassPage";
 import StudentDashboard from "./student/StudentDashboard";
 import PracticeQuestionBank from "./student/PracticeQuestionBank";
 import ExamPage from "./student/ExamPage";
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
 
             <Route element={<ProtectedRoute allowedRoles={["student"]} />}>
+              <Route path="/select-class" element={<SelectClassPage />} />
               <Route path="/dashboard" element={<StudentDashboard />} />
               <Route path="/practice" element={<PracticeQuestionBank />} />
               <Route path="/exam/:id" element={<ExamPage />} />

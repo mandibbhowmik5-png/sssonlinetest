@@ -1,5 +1,10 @@
 import Question from "../models/Question.js";
 import MockTest from "../models/MockTest.js";
+import {
+  buildStudentClassFilter,
+  canStudentAccessClass,
+  normalizeContentClass
+} from "../utils/classAccess.js";
 
 function normalizeTextForDuplicateCheck(text) {
   return String(text || "")
@@ -18,6 +23,7 @@ function validateQuestionPayload(item) {
     ? item.language
     : "English";
   const subject = String(item.subject || "Mathematics").trim();
+  const classLevel = normalizeContentClass(item.classLevel, "All");
   const difficulty = ["Easy", "Medium", "Hard"].includes(item.difficulty)
     ? item.difficulty
     : "Medium";
@@ -41,6 +47,7 @@ function validateQuestionPayload(item) {
       explanation,
       language,
       subject,
+      classLevel,
       difficulty,
       isVerified: correctAnswer >= 0
     }
@@ -123,12 +130,13 @@ export async function createQuestions(req, res, next) {
  */
 export async function getQuestions(req, res, next) {
   try {
-    const { language, subject, difficulty, verified, search, limit = 100, page = 1 } =
+    const { language, subject, classLevel, difficulty, verified, search, limit = 100, page = 1 } =
       req.query;
 
     const filter = {};
     if (language && language !== "All") filter.language = language;
     if (subject && subject !== "All") filter.subject = subject;
+    if (classLevel && classLevel !== "All") filter.classLevel = classLevel;
     if (difficulty && difficulty !== "All") filter.difficulty = difficulty;
     if (verified === "true") filter.isVerified = true;
     if (verified === "false") filter.isVerified = false;
@@ -236,17 +244,27 @@ export async function getPracticeQuestions(req, res, next) {
     const {
       language,
       subject,
+      classLevel,
       difficulty,
       search,
       limit = 20,
       page = 1
     } = req.query;
 
+    if (!req.user.studentClass) {
+      return res.status(403).json({
+        success: false,
+        code: "CLASS_REQUIRED",
+        message: "Please select your class (Class 11 or Class 12) to practice questions."
+      });
+    }
+
     const filter = {
       isVerified: true,
       correctAnswer: { $gte: 0 },
       language: { $ne: "Hindi" },
-      subject: "Mathematics"
+      subject: "Mathematics",
+      classLevel: buildStudentClassFilter(req.user.studentClass)
     };
     if (language && language !== "All") filter.language = language;
     if (subject && subject !== "All") filter.subject = subject;
@@ -263,7 +281,7 @@ export async function getPracticeQuestions(req, res, next) {
 
     const [questions, total] = await Promise.all([
       Question.find(filter)
-        .select("questionText options language subject difficulty createdAt")
+        .select("questionText options language subject classLevel difficulty createdAt")
         .sort({ createdAt: -1 })
         .skip((parsedPage - 1) * parsedLimit)
         .limit(parsedLimit)
@@ -302,13 +320,23 @@ export async function checkPracticeAnswer(req, res, next) {
     }
 
     const question = await Question.findById(req.params.id)
-      .select("correctAnswer explanation isVerified")
+      .select("correctAnswer explanation isVerified classLevel")
       .lean();
 
     if (!question || question.correctAnswer < 0) {
       return res.status(404).json({
         success: false,
         message: "Verified practice question not found."
+      });
+    }
+
+    if (
+      req.user.role !== "admin" &&
+      !canStudentAccessClass(req.user.studentClass, question.classLevel)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: `Access denied. This question belongs to ${question.classLevel}.`
       });
     }
 

@@ -37,6 +37,11 @@ const userSchema = new mongoose.Schema(
       enum: ["English", "Hindi", "Bengali"],
       default: "English"
     },
+    studentClass: {
+      type: String,
+      enum: ["Class 11", "Class 12", ""],
+      default: ""
+    },
     isActive: {
       type: Boolean,
       default: true

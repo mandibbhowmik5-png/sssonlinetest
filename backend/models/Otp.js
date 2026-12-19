@@ -21,7 +21,8 @@ const otpSchema = new mongoose.Schema(
       name: String,
       phone: String,
       passwordHash: String,
-      preferredLanguage: String
+      preferredLanguage: String,
+      studentClass: String
     },
     expiresAt: {
       type: Date,

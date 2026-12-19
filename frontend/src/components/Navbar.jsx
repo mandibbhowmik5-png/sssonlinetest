@@ -61,6 +61,12 @@ export default function Navbar() {
                 </Link>
               </nav>
 
+              {user?.studentClass && (
+                <span className="px-2.5 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-extrabold">
+                  {user.studentClass}
+                </span>
+              )}
+
               <div className="flex items-center gap-1.5 bg-[#f8fafc] border border-slate-200 rounded-lg px-2.5 py-1.5">
               <Globe className="w-4 h-4 text-[#2563eb]" />
               <select

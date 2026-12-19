@@ -2,6 +2,11 @@ import crypto from "crypto";
 import MockTest from "../models/MockTest.js";
 import Question from "../models/Question.js";
 import Result from "../models/Result.js";
+import {
+  buildStudentClassFilter,
+  canStudentAccessClass,
+  normalizeContentClass
+} from "../utils/classAccess.js";
 
 /**
  * Deterministic Fisher-Yates shuffle seeded per (student, test, attemptNumber)
@@ -40,6 +45,7 @@ export async function createTest(req, res, next) {
       title,
       description = "",
       language = "English",
+      classLevel = "All",
       questions = [],
       duration = 40,
       totalMarks,
@@ -85,6 +91,7 @@ export async function createTest(req, res, next) {
       title: String(title).trim(),
       description: String(description).trim(),
       language,
+      classLevel: normalizeContentClass(classLevel, "All"),
       questions: validQuestions.map((q) => q._id),
       duration: Number(duration) || 40,
       totalMarks: computedMarks,
@@ -116,12 +123,25 @@ export async function getTests(req, res, next) {
   try {
     const filter = {};
     if (req.user.role !== "admin") {
+      if (!req.user.studentClass) {
+        return res.status(403).json({
+          success: false,
+          code: "CLASS_REQUIRED",
+          message: "Please select your class (Class 11 or Class 12) to access mock tests."
+        });
+      }
       filter.published = true;
       filter.language = { $ne: "Hindi" };
-    } else if (req.query.published === "true") {
-      filter.published = true;
-    } else if (req.query.published === "false") {
-      filter.published = false;
+      filter.classLevel = buildStudentClassFilter(req.user.studentClass);
+    } else {
+      if (req.query.published === "true") {
+        filter.published = true;
+      } else if (req.query.published === "false") {
+        filter.published = false;
+      }
+      if (req.query.classLevel && req.query.classLevel !== "All") {
+        filter.classLevel = req.query.classLevel;
+      }
     }
 
     if (req.query.language && req.query.language !== "All") {
@@ -179,6 +199,15 @@ export async function getTestById(req, res, next) {
       });
     }
 
+    if (!isAdmin && !canStudentAccessClass(req.user.studentClass, test.classLevel)) {
+      return res.status(403).json({
+        success: false,
+        message: req.user.studentClass
+          ? `Access denied. This mock test is only for ${test.classLevel} students.`
+          : "Please select your class (Class 11 or Class 12) first."
+      });
+    }
+
     if (
       !isAdmin &&
       test.shuffleQuestions !== false &&
@@ -219,6 +248,7 @@ export async function updateTest(req, res, next) {
       title,
       description,
       language,
+      classLevel,
       questions,
       duration,
       totalMarks,
@@ -232,6 +262,12 @@ export async function updateTest(req, res, next) {
     if (title !== undefined) existing.title = String(title).trim();
     if (description !== undefined) existing.description = String(description).trim();
     if (language !== undefined) existing.language = language;
+    if (classLevel !== undefined) {
+      existing.classLevel = normalizeContentClass(
+        classLevel,
+        existing.classLevel || "All"
+      );
+    }
     if (duration !== undefined) existing.duration = Number(duration);
     if (marksPerQuestion !== undefined)
       existing.marksPerQuestion = Number(marksPerQuestion);

@@ -41,6 +41,11 @@ const questionSchema = new mongoose.Schema(
       trim: true,
       default: "Mathematics"
     },
+    classLevel: {
+      type: String,
+      enum: ["Class 11", "Class 12", "All"],
+      default: "All"
+    },
     difficulty: {
       type: String,
       enum: ["Easy", "Medium", "Hard"],
@@ -62,6 +67,6 @@ const questionSchema = new mongoose.Schema(
   { versionKey: false }
 );
 
-questionSchema.index({ language: 1, subject: 1, difficulty: 1 });
+questionSchema.index({ classLevel: 1, language: 1, subject: 1, difficulty: 1 });
 
 export default mongoose.model("Question", questionSchema);

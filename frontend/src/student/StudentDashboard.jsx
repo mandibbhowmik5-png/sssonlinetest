@@ -126,10 +126,17 @@ export default function StudentDashboard() {
         <section className="portal-card p-6 border border-slate-200/80">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
             <div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#2563eb] bg-[#eff6ff] px-3 py-1 rounded-full border border-blue-200">
-                <UserCheck className="w-3.5 h-3.5" />
-                Education Hub • MATHEMATICS SEMESTER FOR HS
-              </span>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#2563eb] bg-[#eff6ff] px-3 py-1 rounded-full border border-blue-200">
+                  <UserCheck className="w-3.5 h-3.5" />
+                  Education Hub • MATHEMATICS SEMESTER FOR HS
+                </span>
+                {user?.studentClass && (
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[#15803d] bg-green-50 px-3 py-1 rounded-full border border-green-200">
+                    {user.studentClass} Portal
+                  </span>
+                )}
+              </div>
               <h2 className="text-2xl sm:text-3xl font-bold text-[#1e3a8a] mt-2">
                 {t.welcomeBack}, {user?.name}!
               </h2>
@@ -297,9 +304,18 @@ export default function StudentDashboard() {
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#eff6ff] text-[#1e3a8a] border border-blue-200">
-                            {test.language}
-                          </span>
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#eff6ff] text-[#1e3a8a] border border-blue-200">
+                              {test.language}
+                            </span>
+                            {test.classLevel && (
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                {test.classLevel === "All"
+                                  ? "Class 11 & 12"
+                                  : test.classLevel}
+                              </span>
+                            )}
+                          </div>
                           {test.tabViolationLimit > 0 && (
                             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                               <ShieldAlert className="w-3 h-3" />

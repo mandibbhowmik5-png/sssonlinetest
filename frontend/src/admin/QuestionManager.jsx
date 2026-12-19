@@ -25,6 +25,7 @@ const EMPTY_FORM = {
   explanation: "",
   language: "English",
   subject: "Mathematics",
+  classLevel: "All",
   difficulty: "Medium"
 };
 
@@ -35,6 +36,7 @@ export default function QuestionManager({ refreshTrigger }) {
   const [filters, setFilters] = useState({
     language: "All",
     subject: "All",
+    classLevel: "All",
     verified: "All",
     search: ""
   });
@@ -54,6 +56,7 @@ export default function QuestionManager({ refreshTrigger }) {
       const params = {};
       if (filters.language !== "All") params.language = filters.language;
       if (filters.subject !== "All") params.subject = filters.subject;
+      if (filters.classLevel !== "All") params.classLevel = filters.classLevel;
       if (filters.verified === "verified") params.verified = "true";
       if (filters.verified === "unverified") params.verified = "false";
       if (filters.search.trim()) params.search = filters.search.trim();
@@ -70,7 +73,7 @@ export default function QuestionManager({ refreshTrigger }) {
 
   useEffect(() => {
     fetchQuestions();
-  }, [filters.language, filters.subject, filters.verified, refreshTrigger]);
+  }, [filters.language, filters.subject, filters.classLevel, filters.verified, refreshTrigger]);
 
   const openCreateModal = () => {
     setEditingId(null);
@@ -88,6 +91,7 @@ export default function QuestionManager({ refreshTrigger }) {
       explanation: q.explanation || "",
       language: q.language,
       subject: q.subject,
+      classLevel: q.classLevel || "All",
       difficulty: q.difficulty
     });
     setError("");
@@ -186,7 +190,7 @@ export default function QuestionManager({ refreshTrigger }) {
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-[#f8fafc] p-4 rounded-xl border border-slate-200">
+      <div className="grid grid-cols-1 sm:grid-cols-5 gap-3 bg-[#f8fafc] p-4 rounded-xl border border-slate-200">
         <div className="relative">
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
@@ -226,6 +230,18 @@ export default function QuestionManager({ refreshTrigger }) {
               {s}
             </option>
           ))}
+        </select>
+
+        <select
+          value={filters.classLevel}
+          onChange={(e) =>
+            setFilters((p) => ({ ...p, classLevel: e.target.value }))
+          }
+          className="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+        >
+          <option value="All">All Classes</option>
+          <option value="Class 11">Class 11</option>
+          <option value="Class 12">Class 12</option>
         </select>
 
         <select
@@ -519,6 +535,23 @@ export default function QuestionManager({ refreshTrigger }) {
                         {s}
                       </option>
                     ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Target Class
+                  </label>
+                  <select
+                    value={form.classLevel || "All"}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, classLevel: e.target.value }))
+                    }
+                    className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm"
+                  >
+                    <option value="Class 11">Class 11 Only</option>
+                    <option value="Class 12">Class 12 Only</option>
+                    <option value="All">Both (Class 11 & 12)</option>
                   </select>
                 </div>
 

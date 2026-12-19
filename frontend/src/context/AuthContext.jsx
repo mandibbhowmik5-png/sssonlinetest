@@ -74,6 +74,14 @@ export function AuthProvider({ children }) {
     localStorage.setItem("ctet_user", JSON.stringify(updatedUser));
   };
 
+  const selectStudentClass = async (studentClass) => {
+    const res = await api.put("/auth/select-class", { studentClass });
+    if (res.data?.user) {
+      updateUserLocal(res.data.user);
+    }
+    return res.data.user;
+  };
+
   const logout = () => {
     localStorage.removeItem("ctet_token");
     localStorage.removeItem("ctet_user");
@@ -91,6 +99,7 @@ export function AuthProvider({ children }) {
         register,
         verifyRegisterOtp,
         registerAdmin,
+        selectStudentClass,
         logout,
         updateUserLocal
       }}

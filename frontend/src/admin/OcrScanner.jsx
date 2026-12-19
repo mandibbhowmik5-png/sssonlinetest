@@ -24,6 +24,7 @@ export default function OcrScanner({ onQuestionsSaved, onTestCreated }) {
   const [selectedFiles, setSelectedFiles] = useState([]);
   const [ocrLanguage, setOcrLanguage] = useState("Multilingual");
   const [defaultSubject, setDefaultSubject] = useState("Mathematics");
+  const [defaultClassLevel, setDefaultClassLevel] = useState("All");
   const [useGemini, setUseGemini] = useState(false);
   const [geminiConfigured, setGeminiConfigured] = useState(false);
 
@@ -275,7 +276,11 @@ export default function OcrScanner({ onQuestionsSaved, onTestCreated }) {
 
     setSaving(true);
     try {
-      const res = await api.post("/questions", { questions });
+      const payload = questions.map((q) => ({
+        ...q,
+        classLevel: q.classLevel || defaultClassLevel
+      }));
+      const res = await api.post("/questions", { questions: payload });
       const saved = res.data.questions || [];
       setSavedQuestionIds(saved.map((q) => q._id));
       setSaveSuccess(res.data.message);
@@ -301,6 +306,7 @@ export default function OcrScanner({ onQuestionsSaved, onTestCreated }) {
         title: quickTestTitle.trim(),
         description: `Created via OCR Scanner (${savedQuestionIds.length} questions)`,
         language: ocrLanguage,
+        classLevel: defaultClassLevel,
         questions: savedQuestionIds,
         duration: Number(quickTestDuration) || 40,
         totalMarks: savedQuestionIds.length,
@@ -340,7 +346,22 @@ export default function OcrScanner({ onQuestionsSaved, onTestCreated }) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5">
+          <div>
+            <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
+              Target Class
+            </label>
+            <select
+              value={defaultClassLevel}
+              onChange={(e) => setDefaultClassLevel(e.target.value)}
+              className="w-full px-3 py-2.5 border-2 border-[#cbd5e1] rounded-lg bg-white text-sm font-semibold focus:outline-none focus:border-[#3b82f6]"
+            >
+              <option value="Class 11">Class 11 Only</option>
+              <option value="Class 12">Class 12 Only</option>
+              <option value="All">Both (Class 11 & 12)</option>
+            </select>
+          </div>
+
           <div>
             <label className="block text-xs font-bold uppercase text-slate-600 mb-1.5">
               OCR Language Mode

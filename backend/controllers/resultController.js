@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import MockTest from "../models/MockTest.js";
 import Result from "../models/Result.js";
+import { canStudentAccessClass } from "../utils/classAccess.js";
 
 /**
  * POST /api/results
@@ -36,6 +37,16 @@ export async function submitTestResult(req, res, next) {
       return res.status(403).json({
         success: false,
         message: "This mock test is not published."
+      });
+    }
+
+    if (
+      req.user.role !== "admin" &&
+      !canStudentAccessClass(req.user.studentClass, test.classLevel)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied for this class mock test."
       });
     }
 
@@ -231,7 +242,7 @@ export async function getTestLeaderboard(req, res, next) {
     }
 
     const test = await MockTest.findById(testId)
-      .select("title language duration totalMarks published")
+      .select("title language classLevel duration totalMarks published")
       .lean();
 
     if (!test) {
@@ -245,6 +256,16 @@ export async function getTestLeaderboard(req, res, next) {
       return res.status(403).json({
         success: false,
         message: "This mock test is not published."
+      });
+    }
+
+    if (
+      req.user.role !== "admin" &&
+      !canStudentAccessClass(req.user.studentClass, test.classLevel)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied for this class leaderboard."
       });
     }
 

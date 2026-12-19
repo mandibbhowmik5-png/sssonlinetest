@@ -8,6 +8,7 @@ import {
   sendOtpEmail,
   validateRealEmailAddress
 } from "../services/emailService.js";
+import { normalizeStudentClass } from "../utils/classAccess.js";
 
 function signToken(user) {
   return jwt.sign(
@@ -25,6 +26,7 @@ function serializeUser(user) {
     phone: user.phone || "",
     role: user.role,
     preferredLanguage: user.preferredLanguage || "English",
+    studentClass: user.studentClass || "",
     isActive: user.isActive,
     createdAt: user.createdAt
   };
@@ -124,7 +126,17 @@ export async function sendRegisterOtp(req, res, next) {
  */
 export async function register(req, res, next) {
   try {
-    const { name, email, password, phone, preferredLanguage, otp } = req.body;
+    const { name, email, password, phone, preferredLanguage, studentClass, otp } =
+      req.body;
+    const normalizedClass = studentClass
+      ? normalizeStudentClass(studentClass)
+      : "";
+    if (studentClass && !normalizedClass) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select Class 11 or Class 12."
+      });
+    }
 
     if (!name || !email || !password) {
       return res.status(400).json({
@@ -192,6 +204,7 @@ export async function register(req, res, next) {
         existing.phone = phone ? String(phone).trim() : "";
         existing.passwordHash = passwordHash;
         existing.preferredLanguage = safeLang;
+        if (normalizedClass) existing.studentClass = normalizedClass;
         existing.emailVerified = true;
         verifiedUser = await existing.save();
       } else {
@@ -202,6 +215,7 @@ export async function register(req, res, next) {
           passwordHash,
           role: "student",
           preferredLanguage: safeLang,
+          studentClass: normalizedClass || "",
           emailVerified: true
         });
       }
@@ -225,7 +239,8 @@ export async function register(req, res, next) {
         name: String(name).trim(),
         phone: phone ? String(phone).trim() : "",
         passwordHash,
-        preferredLanguage: safeLang
+        preferredLanguage: safeLang,
+        studentClass: normalizedClass || ""
       };
       const delivery = await issueAndSendRegisterOtp(normalizedEmail, pendingUser);
       return res.status(201).json({
@@ -246,6 +261,7 @@ export async function register(req, res, next) {
       passwordHash,
       role: "student",
       preferredLanguage: safeLang,
+      studentClass: normalizedClass || "",
       emailVerified: true
     });
 
@@ -311,6 +327,7 @@ export async function verifyRegisterOtp(req, res, next) {
         passwordHash: otpRecord.pendingUser.passwordHash,
         role: "student",
         preferredLanguage: otpRecord.pendingUser.preferredLanguage || "English",
+        studentClass: otpRecord.pendingUser.studentClass || "",
         emailVerified: true
       });
     } else {
@@ -517,6 +534,50 @@ export async function updateMe(req, res, next) {
     return res.json({
       success: true,
       message: "Profile updated successfully.",
+      user: serializeUser(updated)
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * PUT /api/auth/select-class
+ * Allows a newly registered student to press Class 11 or Class 12 once, locking their portal to that class.
+ */
+export async function selectStudentClass(req, res, next) {
+  try {
+    if (req.user.role !== "student") {
+      return res.status(403).json({
+        success: false,
+        message: "Only student accounts select a class."
+      });
+    }
+
+    const chosenClass = normalizeStudentClass(req.body.studentClass);
+    if (!chosenClass) {
+      return res.status(400).json({
+        success: false,
+        message: "Please select Class 11 or Class 12."
+      });
+    }
+
+    if (req.user.studentClass) {
+      return res.status(403).json({
+        success: false,
+        message: `Your account is already locked to ${req.user.studentClass}. Contact an administrator to change your class.`
+      });
+    }
+
+    const updated = await User.findByIdAndUpdate(
+      req.user._id,
+      { $set: { studentClass: chosenClass } },
+      { new: true, runValidators: true }
+    );
+
+    return res.json({
+      success: true,
+      message: `Class locked to ${chosenClass}.`,
       user: serializeUser(updated)
     });
   } catch (error) {

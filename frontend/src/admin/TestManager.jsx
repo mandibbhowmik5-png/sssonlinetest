@@ -26,6 +26,7 @@ const EMPTY_INLINE_QUESTION = {
   explanation: "",
   language: "English",
   subject: "Mathematics",
+  classLevel: "All",
   difficulty: "Medium"
 };
 
@@ -33,6 +34,7 @@ const EMPTY_TEST = {
   title: "",
   description: "",
   language: "English",
+  classLevel: "All",
   duration: 40,
   marksPerQuestion: 1,
   negativeMarking: 0,
@@ -96,6 +98,7 @@ export default function TestManager({ refreshTrigger }) {
       title: test.title,
       description: test.description || "",
       language: test.language,
+      classLevel: test.classLevel || "All",
       duration: test.duration,
       marksPerQuestion: test.marksPerQuestion ?? 1,
       negativeMarking: test.negativeMarking ?? 0,
@@ -154,6 +157,7 @@ export default function TestManager({ refreshTrigger }) {
         ...EMPTY_INLINE_QUESTION,
         language: prev.language,
         subject: prev.subject,
+        classLevel: prev.classLevel,
         difficulty: prev.difficulty
       }));
       setInlineSuccess(
@@ -287,9 +291,16 @@ export default function TestManager({ refreshTrigger }) {
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#eff6ff] text-[#1e3a8a] border border-blue-200">
-                    {test.language}
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#eff6ff] text-[#1e3a8a] border border-blue-200">
+                      {test.language}
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                      {test.classLevel === "Class 11" || test.classLevel === "Class 12"
+                        ? test.classLevel
+                        : "Class 11 & 12"}
+                    </span>
+                  </div>
                   <span
                     className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                       test.published
@@ -436,6 +447,25 @@ export default function TestManager({ refreshTrigger }) {
                     <option value="English">English</option>
                     <option value="Bengali">Bengali</option>
                     <option value="Multilingual">Multilingual</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Target Class
+                  </label>
+                  <select
+                    value={form.classLevel || "All"}
+                    onChange={(e) => {
+                      const nextClass = e.target.value;
+                      setForm((p) => ({ ...p, classLevel: nextClass }));
+                      setInlineQuestion((p) => ({ ...p, classLevel: nextClass }));
+                    }}
+                    className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm font-semibold"
+                  >
+                    <option value="Class 11">Class 11 Only</option>
+                    <option value="Class 12">Class 12 Only</option>
+                    <option value="All">Both (Class 11 & 12)</option>
                   </select>
                 </div>
 
@@ -637,6 +667,26 @@ export default function TestManager({ refreshTrigger }) {
                           <option value="Easy">Easy</option>
                           <option value="Medium">Medium</option>
                           <option value="Hard">Hard</option>
+                        </select>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-bold text-slate-700 mb-1">
+                          Class
+                        </label>
+                        <select
+                          value={inlineQuestion.classLevel || "All"}
+                          onChange={(e) =>
+                            setInlineQuestion((p) => ({
+                              ...p,
+                              classLevel: e.target.value
+                            }))
+                          }
+                          className="w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                        >
+                          <option value="Class 11">Class 11</option>
+                          <option value="Class 12">Class 12</option>
+                          <option value="All">Both (11 & 12)</option>
                         </select>
                       </div>
                     </div>

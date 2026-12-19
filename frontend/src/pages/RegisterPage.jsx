@@ -145,7 +145,9 @@ export default function RegisterPage() {
         setOtpCooldown(30);
         setStep(2);
       } else {
-        navigate("/dashboard", { replace: true });
+        navigate(data.user?.studentClass ? "/dashboard" : "/select-class", {
+          replace: true
+        });
       }
     } catch (err) {
       if (!err.response) {
@@ -174,11 +176,13 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      await verifyRegisterOtp({
+      const verifiedUser = await verifyRegisterOtp({
         email: pendingEmail,
         otp: otp.trim()
       });
-      navigate("/dashboard", { replace: true });
+      navigate(verifiedUser?.studentClass ? "/dashboard" : "/select-class", {
+        replace: true
+      });
     } catch (err) {
       setError(
         err.response?.data?.message ||
