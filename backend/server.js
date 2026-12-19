@@ -13,6 +13,7 @@ import resultRoutes from "./routes/resultRoutes.js";
 import ocrRoutes from "./routes/ocrRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorMiddleware.js";
+import { warmGmailTransporter } from "./services/emailService.js";
 
 const app = express();
 app.set("trust proxy", 1);
@@ -74,6 +75,7 @@ app.get("/", (_req, res) => {
 });
 
 app.get(["/api/health", "/health"], (_req, res) => {
+  warmGmailTransporter();
   res.json(healthPayload());
 });
 
@@ -109,6 +111,7 @@ async function startServer() {
 
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`CTET Backend API running on http://0.0.0.0:${PORT}`);
+      warmGmailTransporter();
     });
   } catch (error) {
     console.log(`STARTUP ERROR: ${error.message}`);

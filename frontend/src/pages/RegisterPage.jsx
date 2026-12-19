@@ -82,7 +82,7 @@ export default function RegisterPage() {
       setInlineOtpSent(true);
       setOtpMessage(res.data.message);
       if (res.data.demoOtp) setDemoOtp(res.data.demoOtp);
-      setOtpCooldown(60);
+      setOtpCooldown(30);
     } catch (err) {
       if (!err.response) {
         setError(
@@ -142,7 +142,7 @@ export default function RegisterPage() {
         setPendingEmail(data.email || form.email.trim().toLowerCase());
         setOtpMessage(data.message || "A 6-digit OTP has been sent to your email.");
         if (data.demoOtp) setDemoOtp(data.demoOtp);
-        setOtpCooldown(60);
+        setOtpCooldown(30);
         setStep(2);
       } else {
         navigate("/dashboard", { replace: true });
@@ -199,7 +199,7 @@ export default function RegisterPage() {
       });
       setOtpMessage(res.data.message);
       if (res.data.demoOtp) setDemoOtp(res.data.demoOtp);
-      setOtpCooldown(60);
+      setOtpCooldown(30);
     } catch (err) {
       setError(
         err.response?.data?.message || "Could not resend OTP. Please try again."

@@ -29,6 +29,33 @@ const GMAIL_TYPOS = new Set([
   "gmail.cm"
 ]);
 
+const TRUSTED_MAIL_DOMAINS = new Set([
+  "gmail.com",
+  "googlemail.com",
+  "yahoo.com",
+  "yahoo.co.in",
+  "outlook.com",
+  "hotmail.com",
+  "live.com",
+  "icloud.com",
+  "proton.me",
+  "protonmail.com"
+]);
+
+const mxCache = new Map();
+let cachedTransporter = null;
+let cachedTransporterKey = "";
+let lastWarmAttemptAt = 0;
+
+function resolveMxWithTimeout(domain, timeoutMs = 2000) {
+  return Promise.race([
+    dns.resolveMx(domain),
+    new Promise((_, reject) =>
+      setTimeout(() => reject(new Error("DNS_TIMEOUT")), timeoutMs)
+    )
+  ]);
+}
+
 /**
  * Validates that an email is not a disposable/typo/non-existent domain using DNS MX lookup.
  */
@@ -54,25 +81,40 @@ export async function validateRealEmailAddress(email) {
     };
   }
 
+  if (TRUSTED_MAIL_DOMAINS.has(domain)) {
+    return { valid: true };
+  }
+
+  const cached = mxCache.get(domain);
+  if (cached && Date.now() - cached.checkedAt < 60 * 60 * 1000) {
+    return cached.result;
+  }
+
   try {
-    const mxRecords = await dns.resolveMx(domain);
+    const mxRecords = await resolveMxWithTimeout(domain, 2000);
     if (!Array.isArray(mxRecords) || mxRecords.length === 0) {
-      return {
+      const result = {
         valid: false,
         message: "This email domain cannot receive mail. Please enter a real Gmail address."
       };
+      mxCache.set(domain, { checkedAt: Date.now(), result });
+      return result;
     }
   } catch (err) {
     if (err.code === "ENOTFOUND" || err.code === "ENODATA") {
-      return {
+      const result = {
         valid: false,
         message: "This email domain does not exist. Please enter a real Gmail address."
       };
+      mxCache.set(domain, { checkedAt: Date.now(), result });
+      return result;
     }
-    // If DNS lookup temporarily times out (e.g. offline dev), allow SMTP OTP check to be the gate
+    // If DNS lookup temporarily times out, allow SMTP OTP check to be the gate
   }
 
-  return { valid: true };
+  const okResult = { valid: true };
+  mxCache.set(domain, { checkedAt: Date.now(), result: okResult });
+  return okResult;
 }
 
 export function isGmailConfigured() {
@@ -81,16 +123,57 @@ export function isGmailConfigured() {
   );
 }
 
-function createGmailTransporter() {
+function getGmailTransporter() {
   const user = process.env.GMAIL_USER.trim();
   const pass = process.env.GMAIL_APP_PASSWORD.replace(/\s+/g, "");
+  const key = `${user}:${pass}`;
 
-  return nodemailer.createTransport({
+  if (cachedTransporter && cachedTransporterKey === key) {
+    return cachedTransporter;
+  }
+
+  if (cachedTransporter) {
+    try {
+      cachedTransporter.close();
+    } catch {
+      // ignore close errors
+    }
+  }
+
+  cachedTransporterKey = key;
+  cachedTransporter = nodemailer.createTransport({
     host: "smtp.gmail.com",
     port: 465,
     secure: true,
+    pool: true,
+    maxConnections: 3,
+    maxMessages: 100,
+    family: 4,
+    connectionTimeout: 8000,
+    greetingTimeout: 8000,
+    socketTimeout: 12000,
     auth: { user, pass }
   });
+
+  return cachedTransporter;
+}
+
+/**
+ * Pre-warms the pooled Gmail SMTP TLS/AUTH connection in the background
+ * so student OTP requests send immediately.
+ */
+export function warmGmailTransporter() {
+  if (!isGmailConfigured()) return;
+  const now = Date.now();
+  if (now - lastWarmAttemptAt < 30_000) return;
+  lastWarmAttemptAt = now;
+
+  try {
+    const transporter = getGmailTransporter();
+    transporter.verify().catch(() => {});
+  } catch {
+    // non-fatal background warmup
+  }
 }
 
 /**
@@ -101,7 +184,7 @@ export async function sendOtpEmail({ to, otp, purpose = "reset" }) {
     return { sent: false, reason: "Gmail SMTP not configured" };
   }
 
-  const transporter = createGmailTransporter();
+  const transporter = getGmailTransporter();
   const isRegister = purpose === "register";
   const subject = isRegister
     ? "Education Hub — Email Verification OTP"
