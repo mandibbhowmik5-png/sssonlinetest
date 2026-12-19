@@ -1,5 +1,34 @@
+import crypto from "crypto";
 import MockTest from "../models/MockTest.js";
 import Question from "../models/Question.js";
+import Result from "../models/Result.js";
+
+/**
+ * Deterministic Fisher-Yates shuffle seeded per (student, test, attemptNumber)
+ * so concurrent students receive different question positions while page refreshes
+ * during the same attempt preserve their question order.
+ */
+function shuffleQuestionsForSeed(items, seedString) {
+  const arr = [...items];
+  let seed = crypto.createHash("sha256").update(seedString).digest();
+  let offset = 0;
+
+  const nextUint32 = () => {
+    if (offset + 4 > seed.length) {
+      seed = crypto.createHash("sha256").update(seed).digest();
+      offset = 0;
+    }
+    const val = seed.readUInt32BE(offset);
+    offset += 4;
+    return val;
+  };
+
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = nextUint32() % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
 
 /**
  * POST /api/tests
@@ -17,6 +46,7 @@ export async function createTest(req, res, next) {
       marksPerQuestion = 1,
       negativeMarking = 0,
       tabViolationLimit = 3,
+      shuffleQuestions = true,
       published = false
     } = req.body;
 
@@ -62,6 +92,8 @@ export async function createTest(req, res, next) {
       negativeMarking: Number(negativeMarking) || 0,
       tabViolationLimit:
         tabViolationLimit === undefined ? 3 : Number(tabViolationLimit),
+      shuffleQuestions:
+        shuffleQuestions === undefined ? true : Boolean(shuffleQuestions),
       published: Boolean(published),
       createdBy: req.user._id
     });
@@ -147,6 +179,20 @@ export async function getTestById(req, res, next) {
       });
     }
 
+    if (
+      !isAdmin &&
+      test.shuffleQuestions !== false &&
+      Array.isArray(test.questions) &&
+      test.questions.length > 1
+    ) {
+      const attemptCount = await Result.countDocuments({
+        userId: req.user._id,
+        testId: test._id
+      });
+      const seed = `${req.user._id}:${test._id}:${attemptCount}`;
+      test.questions = shuffleQuestionsForSeed(test.questions, seed);
+    }
+
     return res.json({
       success: true,
       test
@@ -179,6 +225,7 @@ export async function updateTest(req, res, next) {
       marksPerQuestion,
       negativeMarking,
       tabViolationLimit,
+      shuffleQuestions,
       published
     } = req.body;
 
@@ -192,6 +239,8 @@ export async function updateTest(req, res, next) {
       existing.negativeMarking = Number(negativeMarking);
     if (tabViolationLimit !== undefined)
       existing.tabViolationLimit = Number(tabViolationLimit);
+    if (shuffleQuestions !== undefined)
+      existing.shuffleQuestions = Boolean(shuffleQuestions);
 
     if (Array.isArray(questions)) {
       const validQuestions = await Question.find({ _id: { $in: questions } }).select(

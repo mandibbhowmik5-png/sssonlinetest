@@ -35,6 +35,7 @@ const EMPTY_TEST = {
   marksPerQuestion: 1,
   negativeMarking: 0,
   tabViolationLimit: 3,
+  shuffleQuestions: true,
   published: false,
   questions: []
 };
@@ -96,6 +97,7 @@ export default function TestManager({ refreshTrigger }) {
       marksPerQuestion: test.marksPerQuestion ?? 1,
       negativeMarking: test.negativeMarking ?? 0,
       tabViolationLimit: test.tabViolationLimit ?? 3,
+      shuffleQuestions: test.shuffleQuestions !== false,
       published: Boolean(test.published),
       questions: (test.questions || []).map((q) =>
         typeof q === "string" ? q : q._id
@@ -765,17 +767,37 @@ export default function TestManager({ refreshTrigger }) {
                 </div>
               </div>
 
-              <label className="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={form.published}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, published: e.target.checked }))
-                  }
-                  className="w-4 h-4 accent-[#16a34a]"
-                />
-                <span>Publish immediately to Student Dashboard</span>
-              </label>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.shuffleQuestions}
+                    onChange={(e) =>
+                      setForm((p) => ({
+                        ...p,
+                        shuffleQuestions: e.target.checked
+                      }))
+                    }
+                    className="w-4 h-4 accent-[#2563eb]"
+                  />
+                  <span>
+                    Shuffle question positions per student (different order for
+                    each student)
+                  </span>
+                </label>
+
+                <label className="flex items-center gap-2 text-sm font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={form.published}
+                    onChange={(e) =>
+                      setForm((p) => ({ ...p, published: e.target.checked }))
+                    }
+                    className="w-4 h-4 accent-[#16a34a]"
+                  />
+                  <span>Publish immediately to Student Dashboard</span>
+                </label>
+              </div>
 
               {error && (
                 <div className="p-2.5 rounded bg-red-50 text-[#dc2626] text-xs font-bold">

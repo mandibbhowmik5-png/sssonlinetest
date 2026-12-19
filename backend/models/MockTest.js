@@ -54,6 +54,10 @@ const mockTestSchema = new mongoose.Schema(
       min: 0,
       max: 20
     },
+    shuffleQuestions: {
+      type: Boolean,
+      default: true
+    },
     published: {
       type: Boolean,
       default: false
