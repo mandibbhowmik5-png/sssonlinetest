@@ -93,6 +93,10 @@ export default function AdminDashboard() {
                     <p className="text-3xl font-bold text-[#1e3a8a] mt-2">
                       {stats.totalStudents}
                     </p>
+                    <p className="text-xs text-slate-500 mt-1">
+                      Class 11: {stats.class11Students || 0} • Class 12:{" "}
+                      {stats.class12Students || 0}
+                    </p>
                   </div>
 
                   <div className="portal-card p-5 border border-slate-200/80">
@@ -189,7 +193,12 @@ export default function AdminDashboard() {
                           {recentResults.map((r) => (
                             <tr key={r._id}>
                               <td className="py-2.5 px-4 font-semibold">
-                                {r.userId?.name || "Student"}
+                                <span>{r.userId?.name || "Student"}</span>
+                                {r.userId?.studentClass && (
+                                  <span className="ml-2 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200">
+                                    {r.userId.studentClass}
+                                  </span>
+                                )}
                               </td>
                               <td className="py-2.5 px-3 text-slate-600">
                                 {r.testId?.title || "Mock Test"}

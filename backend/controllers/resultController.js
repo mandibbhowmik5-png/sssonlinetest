@@ -168,8 +168,8 @@ export async function getResults(req, res, next) {
     }
 
     const results = await Result.find(filter)
-      .populate("testId", "title language duration totalMarks")
-      .populate("userId", "name email")
+      .populate("testId", "title language classLevel duration totalMarks")
+      .populate("userId", "name email studentClass")
       .sort({ submittedAt: -1 })
       .lean();
 

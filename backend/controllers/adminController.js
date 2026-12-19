@@ -12,6 +12,8 @@ export async function getAdminStats(_req, res, next) {
   try {
     const [
       totalStudents,
+      class11Students,
+      class12Students,
       totalQuestions,
       unverifiedQuestions,
       totalTests,
@@ -21,6 +23,8 @@ export async function getAdminStats(_req, res, next) {
       recentResults
     ] = await Promise.all([
       User.countDocuments({ role: "student" }),
+      User.countDocuments({ role: "student", studentClass: "Class 11" }),
+      User.countDocuments({ role: "student", studentClass: "Class 12" }),
       Question.countDocuments(),
       Question.countDocuments({ isVerified: false }),
       MockTest.countDocuments(),
@@ -30,8 +34,8 @@ export async function getAdminStats(_req, res, next) {
         { $group: { _id: null, avgPercentage: { $avg: "$percentage" } } }
       ]),
       Result.find()
-        .populate("userId", "name email")
-        .populate("testId", "title language")
+        .populate("userId", "name email studentClass")
+        .populate("testId", "title language classLevel")
         .sort({ submittedAt: -1 })
         .limit(10)
         .lean()
@@ -41,6 +45,8 @@ export async function getAdminStats(_req, res, next) {
       success: true,
       stats: {
         totalStudents,
+        class11Students,
+        class12Students,
         totalQuestions,
         unverifiedQuestions,
         totalTests,
