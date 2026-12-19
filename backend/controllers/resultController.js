@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import MockTest from "../models/MockTest.js";
 import Result from "../models/Result.js";
 
@@ -207,6 +208,135 @@ export async function getResultById(req, res, next) {
     return res.json({
       success: true,
       result
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
+/**
+ * GET /api/results/leaderboard/:testId
+ * Returns ranked leaderboard for a mock test using each student's best attempt.
+ * Only exposes display name and score metrics (never email, phone, or answers).
+ */
+export async function getTestLeaderboard(req, res, next) {
+  try {
+    const { testId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(testId)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid mock test ID."
+      });
+    }
+
+    const test = await MockTest.findById(testId)
+      .select("title language duration totalMarks published")
+      .lean();
+
+    if (!test) {
+      return res.status(404).json({
+        success: false,
+        message: "Mock test not found."
+      });
+    }
+
+    if (!test.published && req.user.role !== "admin") {
+      return res.status(403).json({
+        success: false,
+        message: "This mock test is not published."
+      });
+    }
+
+    const aggregated = await Result.aggregate([
+      {
+        $match: {
+          testId: new mongoose.Types.ObjectId(testId)
+        }
+      },
+      {
+        $sort: {
+          score: -1,
+          percentage: -1,
+          timeTaken: 1,
+          submittedAt: 1
+        }
+      },
+      {
+        $group: {
+          _id: "$userId",
+          score: { $first: "$score" },
+          totalMarks: { $first: "$totalMarks" },
+          percentage: { $first: "$percentage" },
+          correctCount: { $first: "$correctCount" },
+          totalQuestions: { $first: "$totalQuestions" },
+          timeTaken: { $first: "$timeTaken" },
+          submittedAt: { $first: "$submittedAt" },
+          attempts: { $sum: 1 }
+        }
+      },
+      {
+        $lookup: {
+          from: "users",
+          localField: "_id",
+          foreignField: "_id",
+          as: "student"
+        }
+      },
+      {
+        $unwind: {
+          path: "$student",
+          preserveNullAndEmptyArrays: true
+        }
+      },
+      {
+        $sort: {
+          score: -1,
+          percentage: -1,
+          timeTaken: 1,
+          submittedAt: 1
+        }
+      },
+      {
+        $project: {
+          _id: 0,
+          userId: "$_id",
+          studentName: { $ifNull: ["$student.name", "Student"] },
+          score: 1,
+          totalMarks: 1,
+          percentage: 1,
+          correctCount: 1,
+          totalQuestions: 1,
+          timeTaken: 1,
+          submittedAt: 1,
+          attempts: 1
+        }
+      }
+    ]);
+
+    const currentUserId = String(req.user._id);
+    const leaderboard = aggregated.map((entry, index) => ({
+      rank: index + 1,
+      studentName: entry.studentName,
+      score: entry.score,
+      totalMarks: entry.totalMarks,
+      percentage: Number(Number(entry.percentage || 0).toFixed(2)),
+      correctCount: entry.correctCount,
+      totalQuestions: entry.totalQuestions,
+      timeTaken: entry.timeTaken,
+      submittedAt: entry.submittedAt,
+      attempts: entry.attempts,
+      isCurrentUser: String(entry.userId) === currentUserId
+    }));
+
+    const currentUserEntry = leaderboard.find((item) => item.isCurrentUser) || null;
+
+    return res.json({
+      success: true,
+      test,
+      totalParticipants: leaderboard.length,
+      currentUserEntry,
+      leaderboard
     });
   } catch (error) {
     next(error);

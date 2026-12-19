@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import LoadingSpinner from "../components/LoadingSpinner";
+import CircularProgress from "../components/CircularProgress";
+import TestLeaderboard from "../components/TestLeaderboard";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import api from "../services/api";
@@ -133,19 +135,15 @@ export default function ResultPage() {
                 </div>
               </div>
               <div className="h-10 w-px bg-blue-200 hidden sm:block" />
-              <div>
-                <div className="text-xs uppercase font-bold text-slate-500">
+              <div className="flex flex-col items-center">
+                <div className="text-xs uppercase font-bold text-slate-500 mb-1.5">
                   {t.percentage}
                 </div>
-                <div
-                  className={`text-3xl font-extrabold ${
-                    result.percentage >= 60
-                      ? "text-[#16a34a]"
-                      : "text-[#dc2626]"
-                  }`}
-                >
-                  {result.percentage}%
-                </div>
+                <CircularProgress
+                  percentage={result.percentage}
+                  size={84}
+                  strokeWidth={7}
+                />
               </div>
             </div>
 
@@ -315,6 +313,14 @@ export default function ResultPage() {
               );
             })}
           </div>
+        </section>
+
+        {/* Mock Test Leaderboard */}
+        <section className="portal-card p-6 border border-slate-200/80">
+          <TestLeaderboard
+            testId={result.testId?._id || result.testId}
+            testTitle={result.testId?.title}
+          />
         </section>
       </main>
     </div>

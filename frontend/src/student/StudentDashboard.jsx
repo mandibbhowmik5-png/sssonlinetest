@@ -10,10 +10,13 @@ import {
   Globe,
   PlayCircle,
   ShieldAlert,
+  Trophy,
   UserCheck
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import LoadingSpinner from "../components/LoadingSpinner";
+import CircularProgress from "../components/CircularProgress";
+import LeaderboardModal from "../components/LeaderboardModal";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import api from "../services/api";
@@ -29,6 +32,7 @@ export default function StudentDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
+  const [leaderboardTest, setLeaderboardTest] = useState(null);
 
   useEffect(() => {
     let active = true;
@@ -176,24 +180,38 @@ export default function StudentDashboard() {
               </p>
             </div>
 
-            <div className="bg-[#eff6ff] border border-blue-200 rounded-xl p-4">
-              <div className="flex items-center justify-between text-slate-600 text-xs font-semibold uppercase">
-                <span>{t.averageScore}</span>
-                <BarChart3 className="w-4 h-4 text-[#2563eb]" />
+            <div className="bg-[#eff6ff] border border-blue-200 rounded-xl p-4 flex items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5 text-slate-600 text-xs font-semibold uppercase">
+                  <BarChart3 className="w-4 h-4 text-[#2563eb]" />
+                  <span>{t.averageScore}</span>
+                </div>
+                <p className="text-xl font-bold text-[#1e3a8a] mt-2">
+                  {stats.avgPercentage}%
+                </p>
               </div>
-              <p className="text-2xl font-bold text-[#1e3a8a] mt-2">
-                {stats.avgPercentage}%
-              </p>
+              <CircularProgress
+                percentage={stats.avgPercentage}
+                size={52}
+                strokeWidth={5}
+              />
             </div>
 
-            <div className="bg-green-50 border border-green-200 rounded-xl p-4">
-              <div className="flex items-center justify-between text-green-800 text-xs font-semibold uppercase">
-                <span>{t.bestScore}</span>
-                <Award className="w-4 h-4 text-[#16a34a]" />
+            <div className="bg-green-50 border border-green-200 rounded-xl p-4 flex items-center justify-between gap-2">
+              <div>
+                <div className="flex items-center gap-1.5 text-green-800 text-xs font-semibold uppercase">
+                  <Award className="w-4 h-4 text-[#16a34a]" />
+                  <span>{t.bestScore}</span>
+                </div>
+                <p className="text-xl font-bold text-[#15803d] mt-2">
+                  {stats.bestPercentage}%
+                </p>
               </div>
-              <p className="text-2xl font-bold text-[#15803d] mt-2">
-                {stats.bestPercentage}%
-              </p>
+              <CircularProgress
+                percentage={stats.bestPercentage}
+                size={52}
+                strokeWidth={5}
+              />
             </div>
 
             <div className="bg-[#f8fafc] border border-slate-200 rounded-xl p-4">
@@ -321,14 +339,25 @@ export default function StudentDashboard() {
                         </div>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => navigate(`/exam/${test._id}`)}
-                        className="mt-4 w-full py-2.5 px-4 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-sm"
-                      >
-                        <PlayCircle className="w-4 h-4" />
-                        <span>{t.startTest}</span>
-                      </button>
+                      <div className="mt-4 flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/exam/${test._id}`)}
+                          className="flex-1 py-2.5 px-4 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition shadow-sm"
+                        >
+                          <PlayCircle className="w-4 h-4" />
+                          <span>{t.startTest}</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setLeaderboardTest(test)}
+                          className="py-2.5 px-3 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-xs inline-flex items-center justify-center gap-1.5 transition"
+                          title="View Mock Test Leaderboard"
+                        >
+                          <Trophy className="w-4 h-4 text-amber-600" />
+                          <span>Leaderboard</span>
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -371,16 +400,12 @@ export default function StudentDashboard() {
                           <td className="py-3 px-3 font-bold text-[#1e3a8a]">
                             {res.score} / {res.totalMarks}
                           </td>
-                          <td className="py-3 px-3">
-                            <span
-                              className={`inline-block px-2 py-0.5 rounded font-bold text-xs ${
-                                res.percentage >= 60
-                                  ? "bg-green-100 text-[#15803d]"
-                                  : "bg-amber-100 text-amber-800"
-                              }`}
-                            >
-                              {res.percentage}%
-                            </span>
+                          <td className="py-2.5 px-3">
+                            <CircularProgress
+                              percentage={res.percentage}
+                              size={46}
+                              strokeWidth={4.5}
+                            />
                           </td>
                           <td className="py-3 px-3 text-slate-600">
                             {formatDuration(res.timeTaken)}
@@ -407,6 +432,12 @@ export default function StudentDashboard() {
           </>
         )}
       </main>
+
+      <LeaderboardModal
+        testId={leaderboardTest?._id}
+        testTitle={leaderboardTest?.title}
+        onClose={() => setLeaderboardTest(null)}
+      />
     </div>
   );
 }

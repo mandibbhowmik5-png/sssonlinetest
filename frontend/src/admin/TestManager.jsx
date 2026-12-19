@@ -9,11 +9,13 @@ import {
   Plus,
   Search,
   Trash2,
+  Trophy,
   X
 } from "lucide-react";
 import api from "../services/api";
 import LoadingSpinner from "../components/LoadingSpinner";
 import ConfirmDialog from "../components/ConfirmDialog";
+import LeaderboardModal from "../components/LeaderboardModal";
 
 const SUBJECTS = ["Mathematics"];
 
@@ -56,6 +58,7 @@ export default function TestManager({ refreshTrigger }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
+  const [leaderboardTarget, setLeaderboardTarget] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -346,6 +349,15 @@ export default function TestManager({ refreshTrigger }) {
                 >
                   <Edit3 className="w-3.5 h-3.5" />
                   <span>Edit</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setLeaderboardTarget(test)}
+                  className="px-3 py-1.5 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs inline-flex items-center gap-1 hover:bg-amber-100"
+                >
+                  <Trophy className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Leaderboard</span>
                 </button>
 
                 <button
@@ -834,6 +846,12 @@ export default function TestManager({ refreshTrigger }) {
         confirmVariant="danger"
         onConfirm={handleDelete}
         onCancel={() => setDeleteTarget(null)}
+      />
+
+      <LeaderboardModal
+        testId={leaderboardTarget?._id}
+        testTitle={leaderboardTarget?.title}
+        onClose={() => setLeaderboardTarget(null)}
       />
     </div>
   );
