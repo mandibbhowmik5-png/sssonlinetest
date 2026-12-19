@@ -7,7 +7,7 @@ const LANGUAGE_TO_TESSERACT = {
   English: "eng",
   Hindi: "hin+eng",
   Bengali: "ben+eng",
-  Multilingual: "eng+hin+ben"
+  Multilingual: "eng+ben"
 };
 
 /**
@@ -71,7 +71,7 @@ export async function extractTextFromPdf(filePath) {
  * Extract text from an image file using Tesseract.js (supports eng, hin, ben).
  */
 export async function extractTextFromImage(filePath, language = "Multilingual") {
-  const tessLang = LANGUAGE_TO_TESSERACT[language] || "eng+hin+ben";
+  const tessLang = LANGUAGE_TO_TESSERACT[language] || "eng+ben";
   const result = await Tesseract.recognize(filePath, tessLang, {
     logger: () => {}
   });
@@ -82,7 +82,7 @@ export async function extractTextFromImage(filePath, language = "Multilingual") 
   };
 }
 
-const GEMINI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const GEMINI_MODELS = ["gemini-3.1-flash-lite", "gemini-3.5-flash-lite", "gemini-3.8-flash"];
 
 async function callGeminiGenerateContent(parts, apiKey) {
   let lastStatus = 500;
@@ -100,7 +100,8 @@ async function callGeminiGenerateContent(parts, apiKey) {
           temperature: 0.1,
           responseMimeType: "application/json"
         }
-      })
+      }),
+      signal: AbortSignal.timeout(45000)
     });
 
     if (response.ok) {
@@ -151,6 +152,29 @@ export async function extractMCQsFromImageWithGemini(filePath, language = "Multi
     [
       { text: prompt },
       { inlineData: { mimeType, data: base64Data } }
+    ],
+    apiKey
+  );
+}
+
+/**
+ * Native Gemini PDF MCQ extraction in a single request (avoids slow per-page PNG rendering & upload).
+ */
+export async function extractMCQsFromPdfWithGemini(filePath, language = "Multilingual") {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+
+  const stats = await fs.stat(filePath);
+  // Keep inline PDF payload under 15 MB
+  if (stats.size > 15 * 1024 * 1024) return null;
+
+  const base64Data = (await fs.readFile(filePath)).toString("base64");
+  const prompt = `Read this exam question paper PDF carefully (${language} mode). Extract ALL visible multiple-choice questions verbatim across all pages. Preserve English, Bengali scripts, and mathematical expressions accurately. Do NOT invent missing questions, options, or answers. If an answer key or marked answer is not visible, set correctAnswer to -1. Return strictly a JSON array of objects with keys: question, options (4 strings), correctAnswer (0-3 or -1), explanation, language ("English" | "Bengali").`;
+
+  return callGeminiGenerateContent(
+    [
+      { text: prompt },
+      { inlineData: { mimeType: "application/pdf", data: base64Data } }
     ],
     apiKey
   );

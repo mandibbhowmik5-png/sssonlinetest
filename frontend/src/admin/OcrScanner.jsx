@@ -64,19 +64,19 @@ export default function OcrScanner({ onQuestionsSaved, onTestCreated }) {
   };
 
   /**
-   * Render a PDF file's pages onto offscreen canvas elements as PNG files for scanned-PDF OCR.
+   * Render a PDF file's pages onto offscreen canvas elements as compressed JPEGs for fast scanned-PDF OCR fallback.
    */
   const renderPdfPagesToPngFiles = async (pdfFile) => {
     const arrayBuffer = await pdfFile.arrayBuffer();
     const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-    const pngFiles = [];
+    const imageFiles = [];
 
     for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
       setStatusMessage(
         `Rendering scanned PDF page ${pageNum} of ${pdf.numPages} to image...`
       );
       const page = await pdf.getPage(pageNum);
-      const viewport = page.getViewport({ scale: 2.0 });
+      const viewport = page.getViewport({ scale: 1.5 });
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
       canvas.width = viewport.width;
@@ -84,17 +84,17 @@ export default function OcrScanner({ onQuestionsSaved, onTestCreated }) {
 
       await page.render({ canvasContext: ctx, viewport }).promise;
       const blob = await new Promise((resolve) =>
-        canvas.toBlob(resolve, "image/png", 0.95)
+        canvas.toBlob(resolve, "image/jpeg", 0.85)
       );
       if (blob) {
-        pngFiles.push(
-          new File([blob], `${pdfFile.name}-page-${pageNum}.png`, {
-            type: "image/png"
+        imageFiles.push(
+          new File([blob], `${pdfFile.name}-page-${pageNum}.jpg`, {
+            type: "image/jpeg"
           })
         );
       }
     }
-    return pngFiles;
+    return imageFiles;
   };
 
   const handleScan = async () => {

@@ -4,12 +4,51 @@ import Question from "../models/Question.js";
 import { uploadsDir } from "../middleware/uploadMiddleware.js";
 import {
   extractMCQsFromImageWithGemini,
+  extractMCQsFromPdfWithGemini,
   extractTextFromImage,
   extractTextFromPdf,
   refineQuestionsWithOptionalGemini,
   resolveSafeUploadPath
 } from "../services/ocrService.js";
 import { parseMCQsFromText } from "../services/mcqParserService.js";
+
+async function mapWithConcurrency(items, concurrency, worker) {
+  const results = new Array(items.length);
+  let nextIdx = 0;
+
+  async function runNext() {
+    while (nextIdx < items.length) {
+      const idx = nextIdx++;
+      results[idx] = await worker(items[idx], idx);
+    }
+  }
+
+  const runners = Array.from(
+    { length: Math.min(concurrency, items.length) },
+    () => runNext()
+  );
+  await Promise.all(runners);
+  return results;
+}
+
+function normalizeGeminiMcq(item, forceLanguage, subject) {
+  const answer = Number(item.correctAnswer);
+  const validAnswer = Number.isInteger(answer) && answer >= 0 && answer <= 3 ? answer : -1;
+  return {
+    question: String(item.question || "").trim(),
+    options: Array.isArray(item.options)
+      ? [0, 1, 2, 3].map((i) => String(item.options[i] || "").trim())
+      : ["", "", "", ""],
+    correctAnswer: validAnswer,
+    explanation: String(item.explanation || "").trim(),
+    language: ["English", "Hindi", "Bengali"].includes(item.language)
+      ? item.language
+      : forceLanguage || "English",
+    subject,
+    difficulty: "Medium",
+    isVerified: validAnswer >= 0
+  };
+}
 
 /**
  * GET /api/ocr/status
@@ -112,50 +151,101 @@ export async function scanUploadedFiles(req, res, next) {
             message: `Uploaded file not found: ${fname}`
           });
         }
+      }
 
+      const fileResults = await mapWithConcurrency(targetFiles, 3, async (fname) => {
+        const fullPath = resolveSafeUploadPath(uploadsDir, fname);
         const ext = path.extname(fullPath).toLowerCase();
+
         if (ext === ".pdf") {
           const pdfResult = await extractTextFromPdf(fullPath);
-          scanMeta.mode = "pdfjs";
-          scanMeta.numPages += pdfResult.numPages;
-          scanMeta.scannedPages.push(...pdfResult.scannedPages);
-          if (pdfResult.isScannedPdf) {
-            scanMeta.needsPageRender = true;
-          }
-          if (pdfResult.text) {
-            textChunks.push(pdfResult.text);
-          }
-        } else {
-          scanMeta.numPages += 1;
-          let handledByVision = false;
-          if (useGemini && process.env.GEMINI_API_KEY?.trim()) {
+
+          // Fast path for scanned PDFs: send PDF natively to Gemini in 1 call instead of slow page-by-page PNG loop
+          if (
+            pdfResult.isScannedPdf &&
+            useGemini &&
+            process.env.GEMINI_API_KEY?.trim()
+          ) {
             try {
-              const items = await extractMCQsFromImageWithGemini(
+              const items = await extractMCQsFromPdfWithGemini(
                 fullPath,
                 forceLanguage || language
               );
               if (Array.isArray(items) && items.length > 0) {
-                visionQuestions.push(...items);
-                scanMeta.mode = "gemini-vision";
-                scanMeta.geminiUsed = true;
-                handledByVision = true;
+                return {
+                  mode: "gemini-pdf",
+                  numPages: pdfResult.numPages,
+                  scannedPages: [],
+                  needsPageRender: false,
+                  geminiUsed: true,
+                  visionItems: items,
+                  text: pdfResult.text || ""
+                };
               }
             } catch (err) {
               console.warn(
-                "Gemini image extraction failed, falling back to Tesseract:",
+                "Gemini native PDF extraction failed, falling back:",
                 err.message
               );
             }
           }
 
-          if (!handledByVision) {
-            const ocrResult = await extractTextFromImage(fullPath, language);
-            scanMeta.mode = "tesseract";
-            if (ocrResult.text) {
-              textChunks.push(ocrResult.text);
+          return {
+            mode: "pdfjs",
+            numPages: pdfResult.numPages,
+            scannedPages: pdfResult.scannedPages,
+            needsPageRender: pdfResult.isScannedPdf,
+            geminiUsed: false,
+            visionItems: [],
+            text: pdfResult.text || ""
+          };
+        }
+
+        if (useGemini && process.env.GEMINI_API_KEY?.trim()) {
+          try {
+            const items = await extractMCQsFromImageWithGemini(
+              fullPath,
+              forceLanguage || language
+            );
+            if (Array.isArray(items) && items.length > 0) {
+              return {
+                mode: "gemini-vision",
+                numPages: 1,
+                scannedPages: [],
+                needsPageRender: false,
+                geminiUsed: true,
+                visionItems: items,
+                text: ""
+              };
             }
+          } catch (err) {
+            console.warn(
+              "Gemini image extraction failed, falling back to Tesseract:",
+              err.message
+            );
           }
         }
+
+        const ocrResult = await extractTextFromImage(fullPath, language);
+        return {
+          mode: "tesseract",
+          numPages: 1,
+          scannedPages: [],
+          needsPageRender: false,
+          geminiUsed: false,
+          visionItems: [],
+          text: ocrResult.text || ""
+        };
+      });
+
+      for (const r of fileResults) {
+        scanMeta.mode = r.mode;
+        scanMeta.numPages += r.numPages;
+        scanMeta.scannedPages.push(...r.scannedPages);
+        if (r.needsPageRender) scanMeta.needsPageRender = true;
+        if (r.geminiUsed) scanMeta.geminiUsed = true;
+        if (r.visionItems.length > 0) visionQuestions.push(...r.visionItems);
+        if (r.text) textChunks.push(r.text);
       }
 
       combinedText = textChunks.join("\n\n");
@@ -166,69 +256,38 @@ export async function scanUploadedFiles(req, res, next) {
 
     let parsedQuestions = [];
     if (Array.isArray(req._visionQuestions) && req._visionQuestions.length > 0) {
-      parsedQuestions = req._visionQuestions.map((item) => ({
-        question: String(item.question || "").trim(),
-        options: Array.isArray(item.options)
-          ? [0, 1, 2, 3].map((i) => String(item.options[i] || "").trim())
-          : ["", "", "", ""],
-        correctAnswer:
-          Number.isInteger(Number(item.correctAnswer)) &&
-          Number(item.correctAnswer) >= 0 &&
-          Number(item.correctAnswer) <= 3
-            ? Number(item.correctAnswer)
-            : -1,
-        explanation: String(item.explanation || "").trim(),
-        language: ["English", "Hindi", "Bengali"].includes(item.language)
-          ? item.language
-          : forceLanguage || "English",
-        subject,
-        difficulty: "Medium",
-        isVerified:
-          Number.isInteger(Number(item.correctAnswer)) &&
-          Number(item.correctAnswer) >= 0
-      }));
-    } else if (useGemini && process.env.GEMINI_API_KEY && combinedText.trim()) {
-      try {
-        const geminiItems = await refineQuestionsWithOptionalGemini(
-          combinedText,
-          forceLanguage || language
-        );
-        if (geminiItems) {
-          parsedQuestions = geminiItems.map((item) => ({
-            question: String(item.question || "").trim(),
-            options: Array.isArray(item.options)
-              ? [0, 1, 2, 3].map((i) => String(item.options[i] || "").trim())
-              : ["", "", "", ""],
-            correctAnswer:
-              Number.isInteger(Number(item.correctAnswer)) &&
-              Number(item.correctAnswer) >= 0 &&
-              Number(item.correctAnswer) <= 3
-                ? Number(item.correctAnswer)
-                : -1,
-            explanation: String(item.explanation || "").trim(),
-            language: ["English", "Hindi", "Bengali"].includes(item.language)
-              ? item.language
-              : forceLanguage || "English",
-            subject,
-            difficulty: "Medium",
-            isVerified:
-              Number.isInteger(Number(item.correctAnswer)) &&
-              Number(item.correctAnswer) >= 0
-          }));
-          scanMeta.geminiUsed = true;
-        }
-      } catch (err) {
-        console.warn("Optional Gemini refinement failed, using local JS parser:", err.message);
-      }
-    }
-
-    if (parsedQuestions.length === 0 && combinedText.trim()) {
+      parsedQuestions = req._visionQuestions.map((item) =>
+        normalizeGeminiMcq(item, forceLanguage, subject)
+      );
+    } else if (combinedText.trim()) {
+      // Try fast local JS parser first (instant) before calling Gemini cleanup if needed
       parsedQuestions = parseMCQsFromText(combinedText, {
         defaultLanguage:
           ["English", "Hindi", "Bengali"].includes(language) ? language : "English",
         forceLanguage,
         defaultSubject: subject
       });
+
+      if (
+        parsedQuestions.length === 0 &&
+        useGemini &&
+        process.env.GEMINI_API_KEY
+      ) {
+        try {
+          const geminiItems = await refineQuestionsWithOptionalGemini(
+            combinedText,
+            forceLanguage || language
+          );
+          if (geminiItems) {
+            parsedQuestions = geminiItems.map((item) =>
+              normalizeGeminiMcq(item, forceLanguage, subject)
+            );
+            scanMeta.geminiUsed = true;
+          }
+        } catch (err) {
+          console.warn("Optional Gemini refinement failed, using local JS parser:", err.message);
+        }
+      }
     }
 
     // Mark potential duplicates against existing database questions
