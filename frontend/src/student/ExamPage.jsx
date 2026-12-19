@@ -31,6 +31,7 @@ export default function ExamPage() {
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [autoSubmitNotice, setAutoSubmitNotice] = useState("");
 
   const latestStateRef = useRef({
     answers: {},
@@ -70,6 +71,13 @@ export default function ExamPage() {
       setSubmitting(true);
       setIsSubmitted(true);
       setConfirmOpen(false);
+      if (reason === "tab_violation") {
+        setAutoSubmitNotice(
+          `Tab-switch limit reached (${overrideViolations || 3} times). Auto-submitting your examination...`
+        );
+      } else if (reason === "timer_expired") {
+        setAutoSubmitNotice("Time expired. Auto-submitting your examination...");
+      }
 
       const snapshot = latestStateRef.current;
       const totalSeconds = (test.duration || 40) * 60;
@@ -97,11 +105,12 @@ export default function ExamPage() {
               : snapshot.tabViolations || 0
         });
 
-        localStorage.removeItem(`ctet_exam_draft_${user.id}_${test._id}`);
+        localStorage.removeItem(`ctet_exam_draft_${user?.id}_${test._id}`);
         navigate(`/results/${res.data.resultId}`, { replace: true });
       } catch (err) {
         setIsSubmitted(false);
         setSubmitting(false);
+        setAutoSubmitNotice("");
         setError(
           err.response?.data?.message ||
             "Failed to submit test. Please try again."
@@ -222,17 +231,20 @@ export default function ExamPage() {
           </div>
 
           <div className="flex items-center gap-3">
-            {test.tabViolationLimit > 0 && (
+            {(test.tabViolationLimit === undefined ||
+              test.tabViolationLimit === null ||
+              test.tabViolationLimit > 0) && (
               <div
-                className={`hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold border ${
                   session.tabViolations > 0
                     ? "bg-amber-50 text-amber-800 border-amber-300"
                     : "bg-slate-50 text-slate-600 border-slate-200"
                 }`}
               >
-                <ShieldAlert className="w-4 h-4" />
+                <ShieldAlert className="w-4 h-4 shrink-0" />
                 <span>
-                  Tab Warnings: {session.tabViolations} / {test.tabViolationLimit}
+                  Tab Warnings: {session.tabViolations} /{" "}
+                  {test.tabViolationLimit ?? 3}
                 </span>
               </div>
             )}
@@ -500,8 +512,27 @@ export default function ExamPage() {
         onCancel={() => setConfirmOpen(false)}
       />
 
+      {/* Auto-Submitting Overlay */}
+      {autoSubmitNotice && submitting && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 p-4"
+          role="alertdialog"
+          aria-modal="true"
+        >
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6 border-2 border-[#dc2626] text-center space-y-3">
+            <ShieldAlert className="w-10 h-10 text-[#dc2626] mx-auto animate-pulse" />
+            <h3 className="text-lg font-extrabold text-[#1e3a8a]">
+              Auto-Submitting Examination
+            </h3>
+            <p className="text-sm font-semibold text-slate-700">
+              {autoSubmitNotice}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Tab-Switch Security Warning Modal */}
-      {session.warningModalOpen && (
+      {session.warningModalOpen && !autoSubmitNotice && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/70 p-4"
           role="alertdialog"
@@ -515,10 +546,14 @@ export default function ExamPage() {
             <p className="mt-3 text-sm text-slate-700 leading-relaxed">
               {t.tabWarningBody}
             </p>
-            {test.tabViolationLimit > 0 && (
+            {(test.tabViolationLimit === undefined ||
+              test.tabViolationLimit === null ||
+              test.tabViolationLimit > 0) && (
               <p className="mt-2 text-sm font-bold text-[#dc2626]">
-                Warning {session.tabViolations} of {test.tabViolationLimit}.
-                Reaching the limit will auto-submit your test.
+                Warning {session.tabViolations} of {test.tabViolationLimit ?? 3}.{" "}
+                {session.tabViolations + 1 >= (test.tabViolationLimit ?? 3)
+                  ? "Final warning: 1 more tab switch (3rd time) will auto-submit your test immediately!"
+                  : `Auto-submit will trigger on switch #${test.tabViolationLimit ?? 3}.`}
               </p>
             )}
             <button

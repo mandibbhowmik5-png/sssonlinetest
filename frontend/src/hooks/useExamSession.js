@@ -21,7 +21,14 @@ export function useExamSession({
 
   const initializedRef = useRef(false);
   const lastViolationAtRef = useRef(0);
+  const isAwayRef = useRef(false);
+  const tabViolationsRef = useRef(0);
   const autoSubmitTriggeredRef = useRef(false);
+  const onAutoSubmitRef = useRef(onAutoSubmit);
+
+  useEffect(() => {
+    onAutoSubmitRef.current = onAutoSubmit;
+  }, [onAutoSubmit]);
 
   // Restore saved draft or initialize fresh exam state
   useEffect(() => {
@@ -39,7 +46,9 @@ export function useExamSession({
         setCurrentIndex(
           typeof parsed.currentIndex === "number" ? parsed.currentIndex : 0
         );
-        setTabViolations(parsed.tabViolations || 0);
+        const restoredViolations = parsed.tabViolations || 0;
+        tabViolationsRef.current = restoredViolations;
+        setTabViolations(restoredViolations);
         setTimeRemaining(
           typeof parsed.timeRemaining === "number" && parsed.timeRemaining > 0
             ? Math.min(parsed.timeRemaining, fullSeconds)
@@ -101,7 +110,7 @@ export function useExamSession({
           clearInterval(timer);
           if (!autoSubmitTriggeredRef.current) {
             autoSubmitTriggeredRef.current = true;
-            onAutoSubmit("timer_expired");
+            onAutoSubmitRef.current("timer_expired");
           }
           return 0;
         }
@@ -112,31 +121,45 @@ export function useExamSession({
     return () => clearInterval(timer);
   }, [test, isSubmitted, timeRemaining, onAutoSubmit]);
 
-  // Tab-switch and window visibility detection
+  // Tab-switch and window visibility detection (auto-submits on reaching limit, default 3rd switch)
   useEffect(() => {
     if (!test || isSubmitted) return;
 
     const recordViolation = () => {
+      if (isAwayRef.current || autoSubmitTriggeredRef.current) return;
       const now = Date.now();
-      if (now - lastViolationAtRef.current < 1200) return;
+      if (now - lastViolationAtRef.current < 250) return;
       lastViolationAtRef.current = now;
+      isAwayRef.current = true;
 
-      setTabViolations((prev) => {
-        const nextCount = prev + 1;
-        const limit = Number(test.tabViolationLimit) || 0;
-        if (limit > 0 && nextCount >= limit && !autoSubmitTriggeredRef.current) {
-          autoSubmitTriggeredRef.current = true;
-          onAutoSubmit("tab_violation", nextCount);
-        } else {
-          setWarningModalOpen(true);
-        }
-        return nextCount;
-      });
+      const nextCount = tabViolationsRef.current + 1;
+      tabViolationsRef.current = nextCount;
+      setTabViolations(nextCount);
+
+      const rawLimit = test.tabViolationLimit;
+      const limit =
+        rawLimit === undefined || rawLimit === null ? 3 : Number(rawLimit);
+
+      if (limit > 0 && nextCount >= limit) {
+        autoSubmitTriggeredRef.current = true;
+        setWarningModalOpen(false);
+        onAutoSubmitRef.current("tab_violation", nextCount);
+      } else {
+        setWarningModalOpen(true);
+      }
+    };
+
+    const handleReturnToExam = () => {
+      if (!document.hidden) {
+        isAwayRef.current = false;
+      }
     };
 
     const handleVisibilityChange = () => {
       if (document.hidden) {
         recordViolation();
+      } else {
+        handleReturnToExam();
       }
     };
 
@@ -146,12 +169,14 @@ export function useExamSession({
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("focus", handleReturnToExam);
 
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("focus", handleReturnToExam);
     };
-  }, [test, isSubmitted, onAutoSubmit]);
+  }, [test, isSubmitted]);
 
   // Prevent accidental page reload or browser Back navigation during active exam
   useEffect(() => {
