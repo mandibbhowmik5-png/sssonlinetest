@@ -40,39 +40,6 @@ export function getOtpStatus(_req, res) {
   });
 }
 
-async function dispatchOtpEmailWithSoftWait({ to, otp, purpose }) {
-  const sendPromise = sendOtpEmail({ to, otp, purpose });
-  let earlyError = null;
-  let completed = false;
-
-  const tracked = sendPromise
-    .then((res) => {
-      completed = true;
-      return res;
-    })
-    .catch((err) => {
-      earlyError = err;
-      if (completed === false) {
-        console.error(`[EMAIL] OTP delivery error (${purpose}):`, err.message);
-      }
-      throw err;
-    });
-
-  // Prevent unhandled rejection if it fails after soft wait
-  tracked.catch(() => {});
-
-  await Promise.race([
-    tracked.catch(() => {}),
-    new Promise((resolve) => setTimeout(resolve, 2000))
-  ]);
-
-  if (earlyError) {
-    throw earlyError;
-  }
-
-  return { sentViaEmail: true, queuedInBackground: !completed };
-}
-
 async function issueAndSendRegisterOtp(email, pendingUser = null) {
   const otp = String(crypto.randomInt(100000, 999999));
   const codeHash = crypto.createHash("sha256").update(otp).digest("hex");
@@ -95,7 +62,8 @@ async function issueAndSendRegisterOtp(email, pendingUser = null) {
   });
 
   if (isGmailConfigured()) {
-    return dispatchOtpEmailWithSoftWait({ to: email, otp, purpose: "register" });
+    await sendOtpEmail({ to: email, otp, purpose: "register" });
+    return { sentViaEmail: true };
   }
 
   return {
@@ -593,7 +561,7 @@ export async function forgotPassword(req, res, next) {
     await user.save({ validateBeforeSave: false });
 
     if (isGmailConfigured()) {
-      await dispatchOtpEmailWithSoftWait({
+      await sendOtpEmail({
         to: normalizedEmail,
         otp: resetCode,
         purpose: "reset"

@@ -119,7 +119,9 @@ export async function validateRealEmailAddress(email) {
 
 export function isGmailConfigured() {
   return Boolean(
-    process.env.GMAIL_USER?.trim() && process.env.GMAIL_APP_PASSWORD?.trim()
+    process.env.BREVO_API_KEY?.trim() ||
+      process.env.GMAIL_WEBHOOK_URL?.trim() ||
+      (process.env.GMAIL_USER?.trim() && process.env.GMAIL_APP_PASSWORD?.trim())
   );
 }
 
@@ -163,7 +165,15 @@ function getGmailTransporter() {
  * so student OTP requests send immediately.
  */
 export function warmGmailTransporter() {
-  if (!isGmailConfigured()) return;
+  if (
+    process.env.BREVO_API_KEY?.trim() ||
+    process.env.GMAIL_WEBHOOK_URL?.trim()
+  ) {
+    return;
+  }
+  if (!process.env.GMAIL_USER?.trim() || !process.env.GMAIL_APP_PASSWORD?.trim()) {
+    return;
+  }
   const now = Date.now();
   if (now - lastWarmAttemptAt < 30_000) return;
   lastWarmAttemptAt = now;
@@ -176,15 +186,78 @@ export function warmGmailTransporter() {
   }
 }
 
+async function sendViaBrevo({ to, subject, text, html }) {
+  const apiKey = process.env.BREVO_API_KEY.trim();
+  const senderEmail = (
+    process.env.BREVO_SENDER_EMAIL ||
+    process.env.GMAIL_USER ||
+    ""
+  ).trim();
+
+  if (!senderEmail) {
+    throw new Error(
+      "Set GMAIL_USER or BREVO_SENDER_EMAIL in Render Environment Variables to use Brevo."
+    );
+  }
+
+  const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+    method: "POST",
+    headers: {
+      accept: "application/json",
+      "api-key": apiKey,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      sender: { name: "Education Hub", email: senderEmail },
+      to: [{ email: to }],
+      subject,
+      textContent: text,
+      htmlContent: html
+    }),
+    signal: AbortSignal.timeout(10000)
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    throw new Error(`Brevo API error (${response.status}): ${errText || response.statusText}`);
+  }
+
+  return { sent: true, provider: "brevo" };
+}
+
+async function sendViaWebhook({ to, otp, purpose, subject, text, html }) {
+  const webhookUrl = process.env.GMAIL_WEBHOOK_URL.trim();
+  const response = await fetch(webhookUrl, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      secret: process.env.GMAIL_WEBHOOK_SECRET || process.env.JWT_SECRET,
+      to,
+      otp,
+      purpose,
+      subject,
+      text,
+      html
+    }),
+    signal: AbortSignal.timeout(12000)
+  });
+
+  if (!response.ok) {
+    const errText = await response.text().catch(() => "");
+    throw new Error(`Gmail webhook error (${response.status}): ${errText || response.statusText}`);
+  }
+
+  return { sent: true, provider: "webhook" };
+}
+
 /**
- * Send a 6-digit verification or password-reset OTP email via Gmail SMTP.
+ * Send a 6-digit verification or password-reset OTP email via HTTPS API (Brevo / Webhook) or Gmail SMTP.
  */
 export async function sendOtpEmail({ to, otp, purpose = "reset" }) {
   if (!isGmailConfigured()) {
-    return { sent: false, reason: "Gmail SMTP not configured" };
+    return { sent: false, reason: "Email OTP not configured" };
   }
 
-  const transporter = getGmailTransporter();
   const isRegister = purpose === "register";
   const subject = isRegister
     ? "Education Hub — Email Verification OTP"
@@ -210,13 +283,38 @@ export async function sendOtpEmail({ to, otp, purpose = "reset" }) {
     </div>
   `;
 
-  await transporter.sendMail({
-    from: `"Education Hub" <${process.env.GMAIL_USER.trim()}>`,
-    to,
-    subject,
-    text: `${heading}: Your OTP is ${otp}. Do not share this code with anyone.`,
-    html
-  });
+  const text = `${heading}: Your OTP is ${otp}. Do not share this code with anyone.`;
 
-  return { sent: true };
+  if (process.env.BREVO_API_KEY?.trim()) {
+    return sendViaBrevo({ to, subject, text, html });
+  }
+
+  if (process.env.GMAIL_WEBHOOK_URL?.trim()) {
+    return sendViaWebhook({ to, otp, purpose, subject, text, html });
+  }
+
+  const transporter = getGmailTransporter();
+  try {
+    await transporter.sendMail({
+      from: `"Education Hub" <${process.env.GMAIL_USER.trim()}>`,
+      to,
+      subject,
+      text,
+      html
+    });
+  } catch (err) {
+    if (
+      err.code === "ETIMEDOUT" ||
+      err.code === "ESOCKET" ||
+      err.code === "ECONNREFUSED" ||
+      /timeout/i.test(err.message || "")
+    ) {
+      throw new Error(
+        "SMTP port 465 is blocked on Render Free Tier. Add BREVO_API_KEY or GMAIL_WEBHOOK_URL in Render Environment Variables to deliver OTP over HTTPS."
+      );
+    }
+    throw err;
+  }
+
+  return { sent: true, provider: "smtp" };
 }
