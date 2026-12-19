@@ -46,4 +46,19 @@ export const uploadDocument = multer({
   }
 });
 
+export const uploadPyqPdf = multer({
+  storage: multer.memoryStorage(),
+  fileFilter: (_req, file, cb) => {
+    const ext = path.extname(file.originalname).toLowerCase();
+    if (ext !== ".pdf" || file.mimetype !== "application/pdf") {
+      return cb(new Error("Only PDF (.pdf) files are allowed for PYQ uploads."));
+    }
+    cb(null, true);
+  },
+  limits: {
+    fileSize: 12 * 1024 * 1024, // 12 MB safe under MongoDB 16 MB BSON limit
+    files: 1
+  }
+});
+
 export { uploadsDir };

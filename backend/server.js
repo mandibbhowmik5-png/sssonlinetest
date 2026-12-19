@@ -12,6 +12,7 @@ import testRoutes from "./routes/testRoutes.js";
 import resultRoutes from "./routes/resultRoutes.js";
 import ocrRoutes from "./routes/ocrRoutes.js";
 import adminRoutes from "./routes/adminRoutes.js";
+import pyqRoutes from "./routes/pyqRoutes.js";
 import { errorHandler, notFoundHandler } from "./middleware/errorMiddleware.js";
 import { warmGmailTransporter } from "./services/emailService.js";
 
@@ -85,6 +86,7 @@ app.use(["/api/tests", "/tests"], testRoutes);
 app.use(["/api/results", "/results"], resultRoutes);
 app.use(["/api/ocr", "/ocr"], ocrRoutes);
 app.use(["/api/admin", "/admin"], adminRoutes);
+app.use(["/api/pyqs", "/pyqs"], pyqRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

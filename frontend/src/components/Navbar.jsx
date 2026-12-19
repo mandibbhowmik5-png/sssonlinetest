@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { BookOpenCheck, Database, Globe, LogOut, ShieldCheck, User } from "lucide-react";
+import { BookOpenCheck, Database, FileText, Globe, LogOut, ShieldCheck, User } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 
@@ -68,6 +68,17 @@ export default function Navbar() {
                 <Database className="w-3.5 h-3.5" />
                 <span>Practice (11 & 12)</span>
               </Link>
+              <Link
+                to="/pyqs"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${
+                  location.pathname === "/pyqs"
+                    ? "bg-[#2563eb] text-white"
+                    : "text-slate-600 hover:bg-[#eff6ff] hover:text-[#1e3a8a]"
+                }`}
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>PYQ PDFs (11 & 12)</span>
+              </Link>
             </nav>
           )}
 
@@ -94,6 +105,17 @@ export default function Navbar() {
                 >
                   <Database className="w-3.5 h-3.5" />
                   <span>{t.questionBankNav}</span>
+                </Link>
+                <Link
+                  to="/pyqs"
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${
+                    location.pathname === "/pyqs"
+                      ? "bg-[#2563eb] text-white"
+                      : "text-slate-600 hover:bg-[#eff6ff] hover:text-[#1e3a8a]"
+                  }`}
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>PYQ PDFs</span>
                 </Link>
               </nav>
 

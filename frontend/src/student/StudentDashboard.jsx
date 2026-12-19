@@ -243,22 +243,41 @@ export default function StudentDashboard() {
             </div>
           </div>
 
-          {/* Student Question Bank Practice Quick Banner */}
-          <div className="mt-5 p-4 rounded-xl bg-[#eff6ff] border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="text-sm sm:text-base font-bold text-[#1e3a8a]">
-                {t.practiceTitle}
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-600">
-                {t.practiceSubtitle}
-              </p>
+          {/* Student Question Bank Practice & PYQ PDF Quick Banners */}
+          <div className="mt-5 grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div className="p-4 rounded-xl bg-[#eff6ff] border border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-[#1e3a8a]">
+                  {t.practiceTitle}
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600">
+                  {t.practiceSubtitle}
+                </p>
+              </div>
+              <Link
+                to="/practice"
+                className="px-4 py-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold text-sm text-center whitespace-nowrap shadow-sm transition"
+              >
+                {t.openPracticeBtn}
+              </Link>
             </div>
-            <Link
-              to="/practice"
-              className="px-4 py-2.5 rounded-lg bg-[#2563eb] hover:bg-[#1d4ed8] text-white font-bold text-sm text-center whitespace-nowrap shadow-sm transition"
-            >
-              {t.openPracticeBtn}
-            </Link>
+
+            <div className="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm sm:text-base font-bold text-[#1e3a8a]">
+                  Previous Year Question Papers (PYQ PDFs)
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-600">
+                  View and download {user?.studentClass || "Class 11 & 12"} PYQ PDFs.
+                </p>
+              </div>
+              <Link
+                to="/pyqs"
+                className="px-4 py-2.5 rounded-lg bg-[#1e3a8a] hover:bg-[#1d4ed8] text-white font-bold text-sm text-center whitespace-nowrap shadow-sm transition"
+              >
+                Open PYQ PDFs
+              </Link>
+            </div>
           </div>
         </section>
 

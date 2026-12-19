@@ -5,6 +5,7 @@ import {
   ClipboardList,
   Database,
   FileCheck2,
+  FileText,
   ScanText,
   Users
 } from "lucide-react";
@@ -14,6 +15,7 @@ import OcrScanner from "./OcrScanner";
 import QuestionManager from "./QuestionManager";
 import TestManager from "./TestManager";
 import StudentResultsManager from "./StudentResultsManager";
+import PyqManager from "./PyqManager";
 import api from "../services/api";
 
 const TABS = [
@@ -21,6 +23,7 @@ const TABS = [
   { id: "scanner", label: "PDF / Photo OCR Scanner", icon: ScanText },
   { id: "questions", label: "Question Bank", icon: Database },
   { id: "tests", label: "Mock Tests", icon: ClipboardList },
+  { id: "pyqs", label: "PYQ PDFs", icon: FileText },
   { id: "students", label: "Students & Results", icon: Users }
 ];
 
@@ -239,6 +242,8 @@ export default function AdminDashboard() {
         )}
 
         {activeTab === "tests" && <TestManager refreshTrigger={refreshCounter} />}
+
+        {activeTab === "pyqs" && <PyqManager />}
 
         {activeTab === "students" && <StudentResultsManager />}
       </main>
