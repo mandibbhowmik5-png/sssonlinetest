@@ -251,7 +251,8 @@ export async function getPracticeQuestions(req, res, next) {
       page = 1
     } = req.query;
 
-    if (!req.user.studentClass) {
+    const isAdmin = req.user.role === "admin";
+    if (!isAdmin && !req.user.studentClass) {
       return res.status(403).json({
         success: false,
         code: "CLASS_REQUIRED",
@@ -263,9 +264,13 @@ export async function getPracticeQuestions(req, res, next) {
       isVerified: true,
       correctAnswer: { $gte: 0 },
       language: { $ne: "Hindi" },
-      subject: "Mathematics",
-      classLevel: buildStudentClassFilter(req.user.studentClass)
+      subject: "Mathematics"
     };
+    if (!isAdmin) {
+      filter.classLevel = buildStudentClassFilter(req.user.studentClass);
+    } else if (classLevel && classLevel !== "All") {
+      filter.classLevel = classLevel;
+    }
     if (language && language !== "All") filter.language = language;
     if (subject && subject !== "All") filter.subject = subject;
     if (difficulty && difficulty !== "All") filter.difficulty = difficulty;

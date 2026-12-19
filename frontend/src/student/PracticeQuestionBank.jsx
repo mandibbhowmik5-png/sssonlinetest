@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import Navbar from "../components/Navbar";
 import LoadingSpinner from "../components/LoadingSpinner";
+import { useAuth } from "../context/AuthContext";
 import { useLanguage } from "../context/LanguageContext";
 import api from "../services/api";
 
@@ -20,6 +21,7 @@ const SUBJECTS = ["Mathematics"];
 const OPTION_LETTERS = ["A", "B", "C", "D"];
 
 export default function PracticeQuestionBank() {
+  const { isAdmin } = useAuth();
   const { t } = useLanguage();
 
   const [questions, setQuestions] = useState([]);
@@ -32,6 +34,7 @@ export default function PracticeQuestionBank() {
   const [filters, setFilters] = useState({
     language: "All",
     subject: "Mathematics",
+    classLevel: "All",
     difficulty: "All",
     search: ""
   });
@@ -46,6 +49,9 @@ export default function PracticeQuestionBank() {
       const params = { page: targetPage, limit: 20 };
       if (filters.language !== "All") params.language = filters.language;
       if (filters.subject !== "All") params.subject = filters.subject;
+      if (isAdmin && filters.classLevel !== "All") {
+        params.classLevel = filters.classLevel;
+      }
       if (filters.difficulty !== "All") params.difficulty = filters.difficulty;
       if (filters.search.trim()) params.search = filters.search.trim();
 
@@ -66,7 +72,7 @@ export default function PracticeQuestionBank() {
   useEffect(() => {
     setPage(1);
     fetchPracticeQuestions(1);
-  }, [filters.language, filters.subject, filters.difficulty]);
+  }, [filters.language, filters.subject, filters.classLevel, filters.difficulty]);
 
   const handleChooseOption = async (questionId, optionIdx) => {
     // Prevent duplicate request if already checked
@@ -129,11 +135,11 @@ export default function PracticeQuestionBank() {
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <Link
-                to="/dashboard"
+                to={isAdmin ? "/admin" : "/dashboard"}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2563eb] hover:underline mb-2"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
-                <span>{t.backToDashboard}</span>
+                <span>{isAdmin ? "Back to Admin Panel" : t.backToDashboard}</span>
               </Link>
               <h1 className="text-2xl font-bold text-[#1e3a8a]">
                 {t.practiceTitle} ({total})
@@ -192,7 +198,11 @@ export default function PracticeQuestionBank() {
           </div>
 
           {/* Filters */}
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 bg-[#f8fafc] p-4 rounded-xl border border-slate-200">
+          <div
+            className={`grid grid-cols-1 ${
+              isAdmin ? "sm:grid-cols-5" : "sm:grid-cols-4"
+            } gap-3 bg-[#f8fafc] p-4 rounded-xl border border-slate-200`}
+          >
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -247,6 +257,20 @@ export default function PracticeQuestionBank() {
               <option value="Medium">Medium</option>
               <option value="Hard">Hard</option>
             </select>
+
+            {isAdmin && (
+              <select
+                value={filters.classLevel}
+                onChange={(e) =>
+                  setFilters((p) => ({ ...p, classLevel: e.target.value }))
+                }
+                className="px-3 py-2 border border-indigo-300 rounded-lg text-sm bg-indigo-50/50 font-semibold text-indigo-900"
+              >
+                <option value="All">Both (Class 11 & 12)</option>
+                <option value="Class 11">Class 11 Only</option>
+                <option value="Class 12">Class 12 Only</option>
+              </select>
+            )}
           </div>
         </section>
 

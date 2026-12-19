@@ -22,13 +22,14 @@ import { useLanguage } from "../context/LanguageContext";
 import api from "../services/api";
 
 export default function StudentDashboard() {
-  const { user, updateUserLocal } = useAuth();
+  const { user, isAdmin, updateUserLocal } = useAuth();
   const { language, setLanguage, t } = useLanguage();
   const navigate = useNavigate();
 
   const [tests, setTests] = useState([]);
   const [results, setResults] = useState([]);
   const [testLangFilter, setTestLangFilter] = useState("All");
+  const [testClassFilter, setTestClassFilter] = useState("All");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [profileSaving, setProfileSaving] = useState(false);
@@ -103,13 +104,18 @@ export default function StudentDashboard() {
   }, [results]);
 
   const filteredTests = useMemo(() => {
-    const visible = tests.filter((item) => item.language !== "Hindi");
+    let visible = tests.filter((item) => item.language !== "Hindi");
+    if (isAdmin && testClassFilter !== "All") {
+      visible = visible.filter(
+        (item) => item.classLevel === testClassFilter || item.classLevel === "All"
+      );
+    }
     if (testLangFilter === "All") return visible;
     return visible.filter(
       (item) =>
         item.language === testLangFilter || item.language === "Multilingual"
     );
-  }, [tests, testLangFilter]);
+  }, [tests, testLangFilter, testClassFilter, isAdmin]);
 
   const formatDuration = (seconds) => {
     const mins = Math.floor((seconds || 0) / 60);
@@ -134,6 +140,11 @@ export default function StudentDashboard() {
                 {user?.studentClass && (
                   <span className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-[#15803d] bg-green-50 px-3 py-1 rounded-full border border-green-200">
                     {user.studentClass} Portal
+                  </span>
+                )}
+                {isAdmin && (
+                  <span className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-indigo-800 bg-indigo-50 px-3 py-1 rounded-full border border-indigo-200">
+                    Admin Access (Class 11 & 12)
                   </span>
                 )}
               </div>
@@ -274,6 +285,28 @@ export default function StudentDashboard() {
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
+                  {isAdmin && (
+                    <div className="flex items-center gap-1.5 mr-2">
+                      {[
+                        { value: "All", label: "All Classes" },
+                        { value: "Class 11", label: "Class 11" },
+                        { value: "Class 12", label: "Class 12" }
+                      ].map((cls) => (
+                        <button
+                          key={cls.value}
+                          type="button"
+                          onClick={() => setTestClassFilter(cls.value)}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                            testClassFilter === cls.value
+                              ? "bg-indigo-700 text-white border-indigo-700"
+                              : "bg-indigo-50/50 text-indigo-800 border-indigo-200 hover:bg-indigo-100"
+                          }`}
+                        >
+                          {cls.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {["All", "English", "Bengali"].map((lang) => (
                     <button
                       key={lang}

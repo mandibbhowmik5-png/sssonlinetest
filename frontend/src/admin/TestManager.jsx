@@ -61,6 +61,7 @@ export default function TestManager({ refreshTrigger }) {
   const [error, setError] = useState("");
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [leaderboardTarget, setLeaderboardTarget] = useState(null);
+  const [classFilter, setClassFilter] = useState("All");
 
   const loadData = async () => {
     setLoading(true);
@@ -283,8 +284,37 @@ export default function TestManager({ refreshTrigger }) {
           No mock tests created yet.
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {tests.map((test) => (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              { value: "All", label: "All Classes (11 & 12)" },
+              { value: "Class 11", label: "Class 11" },
+              { value: "Class 12", label: "Class 12" }
+            ].map((cls) => (
+              <button
+                key={cls.value}
+                type="button"
+                onClick={() => setClassFilter(cls.value)}
+                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${
+                  classFilter === cls.value
+                    ? "bg-[#1e3a8a] text-white border-[#1e3a8a]"
+                    : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                }`}
+              >
+                {cls.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {tests
+              .filter(
+                (t) =>
+                  classFilter === "All" ||
+                  t.classLevel === classFilter ||
+                  t.classLevel === "All"
+              )
+              .map((test) => (
             <div
               key={test._id}
               className="question-card p-5 border border-slate-200 flex flex-col justify-between gap-4"
@@ -382,6 +412,7 @@ export default function TestManager({ refreshTrigger }) {
               </div>
             </div>
           ))}
+          </div>
         </div>
       )}
 

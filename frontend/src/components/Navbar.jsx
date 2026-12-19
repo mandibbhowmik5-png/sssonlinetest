@@ -35,6 +35,42 @@ export default function Navbar() {
         </Link>
 
         <div className="flex items-center gap-2.5 sm:gap-3 flex-wrap">
+          {isAdmin && (
+            <nav className="flex items-center gap-1.5 flex-wrap">
+              <Link
+                to="/admin"
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${
+                  location.pathname === "/admin"
+                    ? "bg-[#1e3a8a] text-white"
+                    : "text-slate-600 hover:bg-[#eff6ff] hover:text-[#1e3a8a]"
+                }`}
+              >
+                Admin Panel
+              </Link>
+              <Link
+                to="/dashboard"
+                className={`px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${
+                  location.pathname === "/dashboard"
+                    ? "bg-[#2563eb] text-white"
+                    : "text-slate-600 hover:bg-[#eff6ff] hover:text-[#1e3a8a]"
+                }`}
+              >
+                Mock Tests (11 & 12)
+              </Link>
+              <Link
+                to="/practice"
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition ${
+                  location.pathname === "/practice"
+                    ? "bg-[#2563eb] text-white"
+                    : "text-slate-600 hover:bg-[#eff6ff] hover:text-[#1e3a8a]"
+                }`}
+              >
+                <Database className="w-3.5 h-3.5" />
+                <span>Practice (11 & 12)</span>
+              </Link>
+            </nav>
+          )}
+
           {!isAdmin && (
             <>
               <nav className="flex items-center gap-1.5">

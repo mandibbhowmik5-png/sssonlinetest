@@ -27,14 +27,14 @@ export default function App() {
 
             <Route element={<ProtectedRoute allowedRoles={["student"]} />}>
               <Route path="/select-class" element={<SelectClassPage />} />
-              <Route path="/dashboard" element={<StudentDashboard />} />
-              <Route path="/practice" element={<PracticeQuestionBank />} />
-              <Route path="/exam/:id" element={<ExamPage />} />
             </Route>
 
             <Route
               element={<ProtectedRoute allowedRoles={["student", "admin"]} />}
             >
+              <Route path="/dashboard" element={<StudentDashboard />} />
+              <Route path="/practice" element={<PracticeQuestionBank />} />
+              <Route path="/exam/:id" element={<ExamPage />} />
               <Route path="/results/:id" element={<ResultPage />} />
             </Route>
 
